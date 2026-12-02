@@ -1,5 +1,5 @@
 createGame OK — 8 joueurs
-4 tours OK — turn 5 · saison Hiver · log 466 entrées
+4 tours OK — turn 5 · saison Hiver · log 436 entrées
 commandants disponibles pour J1 : 4
 levée + recrutement OK — Armée 1:3 soldats, Armée 2:3 soldats
 dissolution armée idx=1 : OK
@@ -7,8 +7,8 @@ renommage armée idx=0 : OK
 tour suivant (armées en place) : OK — turn 7
 
 ═══ REGISTRE DE RÈGLES PAR CANAL ═══
-total : 124 règles — sources : batiment 77, amenagement 47
-── canal placesMetier : 91 règles ──
+total : 126 règles — sources : batiment 79, amenagement 47
+── canal placesMetier : 93 règles ──
   batiment.poste-de-garde@ville — Poste de garde (Ville) : Garde +4 · Taudis +10
   batiment.camp-de-bucheron@ville — Camp de bûcheron (Ville) : Bûcheron +2
   batiment.camp-de-mineur@ville — Camp de mineur (Ville) : Mineur +2
@@ -67,6 +67,8 @@ total : 124 règles — sources : batiment 77, amenagement 47
   amenagement.sericiculture-tier-3@terrain — Sériciculture (tier 3) (Terrain) : Tisseur +6 · Commerçant +5
   amenagement.site-archeologique-tier-2@terrain — Site archéologique (tier 2) (Terrain) : Archéologue +4
   amenagement.site-archeologique-tier-3@terrain — Site archéologique (tier 3) (Terrain) : Archéologue +7
+  batiment.cimetiere@ville — Cimetière (Ville) : Guérisseur +2
+  batiment.cimetiere@chateau — Cimetière (Château) : Guérisseur +2
   batiment.sanctuaire-de-salmodiva@ville — Sanctuaire de Salmodiva (Ville) : Fermier +4
   batiment.caserne@ville — Caserne (Ville) : Garde +4 · Taudis +10
   batiment.tour-de-sorcier@ville — Tour de sorcier (Ville) : Scientifique +1 · Maison de notable +1
