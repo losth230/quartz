@@ -7946,3 +7946,74 @@ moteur. Le peuple PEAUX VERTES était déjà jouable (peuple libre).
   components/@supabase (salon.test.ts = échec bac connu, nécessite
   @supabase/supabase-js, couvert par la CI) ; diff vs base
   EXACTEMENT 3 fichiers src + 2 docs.
+
+
+## 2026-12-02 (après-midi) — Légions d'Outre-Tombe + arbitrage corrigé « ne restent que PEAUX VERTES, Khazhags Nains et Légions d'Outre-Tombe »
+
+Arbitrage Thibaut corrigé à 12h05 (« tu as raison je me suis
+trompé ») + fiche Légions d'Outre-Tombe complète (commits 5e955583
+feat, 20584600 test, 7ba86427 docs règles, ce journal).
+
+- referentiels.json (round-trip stringify byte-identique vérifié
+  AVANT édition) : peuplesLibres = [PEAUX VERTES, Khazhags Nains,
+  Légions d'Outre-Tombe] (fiche Khazhags DÉPLACÉE de peuplesAutres,
+  qui devient VIDE) ; Basiléens, ELFES D'OR et Sylvains retirés.
+  effetsPeuple += Légions (maladieContractMod −0,02,
+  emplacementsMetierCapitale +1 Scientifique) ; talentsPeuple += 6
+  talents (voies Culturelle/Scientifique/Militaire, lauriers I/III,
+  noms inventés renommables) ; constructions += Cimetière ×2
+  (Ville ET Château, 8 Pierres + 12 Or, emplacements Guérisseur 2,
+  bonheurApporte 5, conversionPlus 0,02, effetPlateau distance 7
+  cases) + Flamboyant des Racines (famille Merveille donc unique au
+  monde, 60/60/60, buffBatiment Cimetière, buffBatimentConversionPlus
+  0,01, scienceParBatimentALaConstruction {Cimetière, 10}).
+- defaultConfig.ts : ConstructionRef += conversionPlus /
+  buffBatimentConversionPlus / scienceParBatimentALaConstruction ;
+  BANQUE_PEUPLE = { PEAUX VERTES : 1, Khazhags Nains : 2, Légions
+  d'Outre-Tombe : 2 } (réutilisation banque 2, arbitrable) ; bloc de
+  purge cfgOf ÉTENDU (5 noms purgés des deux listes) + DÉPLACEMENT
+  Khazhags autres → libres + COMPLÉTION : une config CONVERGÉE
+  (tampon à jour, migrerFactions ne joue pas) reçoit les peuples du
+  référentiel courant qui lui manquent — idempotent, règle (x), sans
+  bump de SCHEMA_VERSION_CONFIG.
+- engine/types.ts : EffetPeupleDef += maladieContractMod /
+  emplacementsMetierCapitale ; TalentPeupleDef += multTourismeJoueur
+  / emplacementsParBatimentCapitale / garnisonParBatiment.
+- Sites moteurs : gameData.ts modPeupleHabitant (union
+  maladieContractMod) ; sante.ts contractMod additif (Résilience) ;
+  culture.ts applyCultureInfluence += conversionPlus par exemplaire
+  de la ville d'accueil + buff niveau PAYS (les Cimetières comptés
+  CHEZ LE JOUEUR, toutes villes — bug de première écriture corrigé
+  au bac : le buff ne comptait que la ville porteuse) ; metiers.ts
+  emplacementsMetierVille += canaux CAPITALE (peuple + talent, test
+  capitaleDe de factions.ts, cimetières de toutes les villes) ;
+  production.ts productionVille += total Tourisme ×(1+Σ parts) ;
+  garnisons.ts garnisonHabitationVille += garnisonParBatiment
+  (négatif, plancher 0 existant) ; constructions.ts resumeConstruction
+  += libellés des 3 nouveaux canaux ; components/pays/Constructions.ts
+  faireConstruire += crédit ONE-TIME de Science à la construction du
+  Flamboyant (log Système, aucun crédit sans exemplaire).
+- Tests : engine/legions.test.ts NOUVEAU (13 tests, modèle
+  peauxvertes.test.ts ; la proba de conversion est mesurée par un
+  Rng enregistreur sans dépendre du tirage des cultures ; le cap
+  Guérisseur SANS Cimetière est Infinity — min de limiteurs, le
+  Cimetière le borne à 2 par exemplaire) ; state/config.test.ts
+  test de purge RÉÉCRIT (3 libres dans l'ordre, autres vides,
+  déplacement + complétion, idempotence, peuple perso conservé) et
+  fixture « fiche personnalisée » basculée Basiléens → PEAUX VERTES
+  (Basiléens désormais purgé) ; compteurs merveilles 12 → 13
+  (référentiel, convergence, idempotence) et 91 → 94 bâtiments
+  (config v5) ; habitations.test.ts : le test du coût `couts`
+  neutralise le peuple du joueur — le setup modulo (3 peuples au
+  lieu de 5) donne désormais PEAUX VERTES au joueur 1, peuple à
+  réduction de fondation (Union du Klan), qui faussait le débit
+  attendu.
+- Validation bac (codeload v4 frais, harnais node strip-types +
+  scripts/diag-loader.mjs) : 430/430 natifs verts hors
+  components/@supabase (417 base + 13 legions) ; diff vs base
+  EXACTEMENT 13 fichiers src modifiés + legions.test.ts + 2 docs ;
+  intégrité des 3 commits vérifiée par curl raw.githubusercontent +
+  cmp byte-identique sur chaque fichier poussé.
+- Diag : le workflow a re-committé (192fd6e3, diag-out.txt seul) ;
+  le flux RNG du setup est de nouveau LÉGITIMEMENT décalé (5 → 3
+  peuples dans le modulo peuples[(n-1) % length]).
