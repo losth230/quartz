@@ -221,8 +221,10 @@ test('config : migration v5 — les BÂTIMENTS pré-rework sont réalignés (plu
     //  ANCIENNES merveilles (dont deux homonymes des nouvelles) sont
     //  purgées, puis les 11 NOUVELLES du référentiel sont
     //  réintégrées par la complétion. Fiche PEAUX VERTES 2026-11-18 :
-    //  + le GRAND ATEL NOIRECENDRE, merveille de faction → 12.)
-    12, 'les 4 vieilles merveilles sont purgées, les 11 nouvelles + la merveille de faction Peaux-Vertes du référentiel sont là')
+    //  + le GRAND ATEL NOIRECENDRE, merveille de faction → 12.
+    //  Fiche LÉGIONS D'OUTRE-TOMBE 2026-12-02 : + le FLAMBOYANT DES
+    //  RACINES, 2e merveille de faction → 13.)
+    13, 'les 4 vieilles merveilles sont purgées, les 11 nouvelles + les 2 merveilles de faction du référentiel sont là')
   assert.equal(
     C.config.constructions.filter((x) => x.categorie === 'Bâtiment').length,
     // 88 = 87 bâtiments du référentiel (73 + les 11 MERVEILLES
@@ -230,9 +232,11 @@ test('config : migration v5 — les BÂTIMENTS pré-rework sont réalignés (plu
     //  faction Khazhags Nains 2026-11-17 : Forge Ville, Forge
     //  Château, Grand Atelier des Ingénieurs + les 3 bâtiments de
     //  faction PEAUX VERTES 2026-11-18 : Autel Eud Guer Ville,
-    //  Autel Eud Guer Château, Grand Autel Noirecendre) + le perso,
-    //  ni perdus ni doublés
-    91, '90 bâtiments du référentiel (73 + 12 merveilles + 3 faction Nains + 3 faction Peaux-Vertes) + le perso, ni perdus ni doublés')
+    //  Autel Eud Guer Château, Grand Autel Noirecendre + les 3
+    //  bâtiments de faction LÉGIONS D'OUTRE-TOMBE 2026-12-02 :
+    //  Cimetière Ville, Cimetière Château, Flamboyant des Racines)
+    //  + le perso, ni perdus ni doublés
+    94, '93 bâtiments du référentiel (73 + 13 merveilles + 3 faction Nains + 3 faction Peaux-Vertes + 3 faction Légions) + le perso, ni perdus ni doublés')
   assert.ok(C.config.constructions.some((x) => x.nom === 'Mon bâtiment perso'),
     'un bâtiment perso (hors référentiel) est conservé')
   assert.equal(C.config.schemaVersion, 5, 'tampon v5 apposé')
@@ -522,14 +526,14 @@ test('config : fiches de peuples vidées (règles de factions retirées intégra
   //  2026-10-19, encore rendus par l'onglet Peuples)
   c.schemaVersion = 5 // déjà convergée : le garde-fou joue quand même
   c.peuplesLibres = [{
-    nom: 'Basiléens', description: 'Fiche ancienne',
+    nom: 'PEAUX VERTES', description: 'Fiche ancienne',
     lignes: [{ label: 'Âge III — Suzeraineté', texte: 'Vous pouvez posséder 1 Ministre supplémentaire.' }],
     reglesBase: [{ nom: 'Vieille règle', texte: 'reliquat' }],
     ageII: [{ nom: 'Savoir ancestral', texte: 'reliquat' }],
   } as GameConfig['peuplesLibres'][number]]
   const C = cfgOf(c)
-  const bas = C.config.peuplesLibres.find((p) => p.nom === 'Basiléens')
-  assert.ok(bas, 'la fiche Basiléens reste (nom conservé)')
+  const bas = C.config.peuplesLibres.find((p) => p.nom === 'PEAUX VERTES')
+  assert.ok(bas, 'la fiche PEAUX VERTES reste (nom conservé)')
   assert.equal(bas!.description, '', 'description vidée par le garde-fou')
   assert.equal((bas!.lignes ?? []).length, 0, 'lignes de règles vidées')
   assert.ok(bas && !('reglesBase' in bas), 'reliquats structurés (reglesBase/ageII) retirés')
@@ -543,43 +547,56 @@ test('config : fiches de peuples vidées (règles de factions retirées intégra
     're-lecture : le garde-fou ne retire rien de plus (idempotent)')
 })
 
-// ── Retrait des peuples NORLS et VERMINES DE KAOSS (arbitrage Thibaut
-//    2026-12-02 : seuls les peuples libres et les Khazhags Nains
-//    existent) ────────────────────────────────────────────────────────
+// ── Arbitrage Thibaut 2026-12-02 (corrigé) : ne restent que PEAUX
+//    VERTES, KHAZHAGS NAINS et LÉGIONS D'OUTRE-TOMBE ; plus aucun
+//    peuple « autre » ────────────────────────────────────────────────
 
-test('config : peuples NORLS et VERMINES DE KAOSS retirés du référentiel et purgés des configs sauvegardées', () => {
+test('config : ne restent que PEAUX VERTES, Khazhags Nains et Légions d Outre-Tombe (référentiel + purge des configs sauvegardées)', () => {
   const c = cloneDefaultConfig()
   const noms = (l: GameConfig['peuplesLibres']) => l.map((p) => p.nom)
-  assert.ok(!noms(c.peuplesLibres).includes('NORLS') && !noms(c.peuplesLibres).includes('VERMINES DE KAOSS'),
-    'défauts peuplesLibres : aucun peuple retiré')
-  assert.ok(!noms(c.peuplesAutres).includes('NORLS') && !noms(c.peuplesAutres).includes('VERMINES DE KAOSS'),
-    'défauts peuplesAutres : NORLS et VERMINES DE KAOSS absents')
-  assert.deepEqual(noms(c.peuplesAutres), ['Khazhags Nains'],
-    'peuplesAutres : seuls les Khazhags Nains restent')
-  // une config SAUVEGARDÉE AVANT (fiches vides conservées par
-  //  alignerPeuples comme « personnalisées » hors référentiel) est
-  //  PURGÉE à chaque cfgOf, même déjà convergée (patron merveilles)
+  assert.deepEqual(noms(c.peuplesLibres), ['PEAUX VERTES', 'Khazhags Nains', "Légions d'Outre-Tombe"],
+    'défauts peuplesLibres : les trois peuples jouables, dans l ordre du référentiel')
+  assert.deepEqual(c.peuplesAutres, [],
+    'défauts peuplesAutres : VIDE (plus de peuple PNJ — arbitrage « il n y a pas de peuple PNJ »)')
+  assert.deepEqual(noms(c.peuplesAutres as GameConfig['peuplesLibres']), [],
+    'défauts peuplesAutres : aucune fiche')
+  // une config SAUVEGARDÉE AVANT (les 5 peuples retirés + Khazhags
+  //  en « autres ») est PURGÉE et COMPLÉTÉE à chaque cfgOf, même
+  //  déjà convergée (patron merveilles) : Basiléens, ELFES D'OR et
+  //  Sylvains disparaissent, les Khazhags Nains DEVENNENT libres,
+  //  les Légions d'Outre-Tombe sont ajoutées
   c.schemaVersion = 5
+  c.peuplesLibres = [
+    { nom: 'Basiléens', description: '', lignes: [] },
+    { nom: 'PEAUX VERTES', description: '', lignes: [] },
+    { nom: "ELFES D'OR", description: '', lignes: [] },
+    { nom: 'Sylvains', description: '', lignes: [] },
+  ] as GameConfig['peuplesLibres']
   c.peuplesAutres = [
+    { nom: 'Khazhags Nains', description: '', lignes: [] },
     { nom: 'NORLS', description: '', lignes: [] },
     { nom: 'VERMINES DE KAOSS', description: '', lignes: [] },
-    { nom: 'Khazhags Nains', description: '', lignes: [] },
   ] as GameConfig['peuplesAutres']
   const C = cfgOf(c)
-  assert.deepEqual(C.config.peuplesAutres.map((p) => p.nom), ['Khazhags Nains'],
-    'config sauvegardée : NORLS et VERMINES DE KAOSS purgés, Khazhags Nains conservé')
-  // idempotence
+  assert.deepEqual(noms(C.config.peuplesLibres),
+    ['PEAUX VERTES', 'Khazhags Nains', "Légions d'Outre-Tombe"],
+    'config sauvegardée : purge des 3 peuples retirés, Khazhags déplacés en libres, Légions ajoutées')
+  assert.deepEqual(C.config.peuplesAutres, [],
+    'config sauvegardée : peuplesAutres vidé (Khazhags déplacés, NORLS et VERMINES purgés)')
+  // idempotence : la re-lecture d une config déjà purgée est stable
   const C2 = cfgOf(C.config)
-  assert.equal(C2.config.peuplesAutres.length, 1, 're-lecture : purge idempotente')
-  // un peuple personnalisé HORS des deux retirés est conservé
+  assert.deepEqual(noms(C2.config.peuplesLibres), noms(C.config.peuplesLibres),
+    're-lecture : purge et complétion idempotentes (libres)')
+  assert.deepEqual(C2.config.peuplesAutres, [], 're-lecture : purge idempotente (autres)')
+  // un peuple personnalisé HORS des retirés est conservé
   const c3 = cloneDefaultConfig()
   c3.schemaVersion = 5
-  c3.peuplesAutres = [
+  c3.peuplesLibres = [
     { nom: 'Peuple maison', description: '', lignes: [] },
-  ] as GameConfig['peuplesAutres']
+  ] as GameConfig['peuplesLibres']
   const C3 = cfgOf(c3)
-  assert.deepEqual(C3.config.peuplesAutres.map((p) => p.nom), ['Peuple maison'],
-    'un peuple personnalisé autre que les deux retirés est conservé')
+  assert.ok(noms(C3.config.peuplesLibres).includes('Peuple maison'),
+    'un peuple personnalisé autre que les retirés est conservé')
 })
 
 test('config : la ligne titre « Ministre » reste, ses textes sont vidés (retour arbitre 2026-10-24)', () => {

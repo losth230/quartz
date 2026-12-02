@@ -46,6 +46,12 @@ test('2026-10-27 : le coût du rang se lit des paires `couts` (agrégées, plus 
 
 test('2026-10-27 : debiterCoutHabitation débite le stock du coût du rang courant', () => {
   const { state, p, ville, C } = partieTemoin()
+  // (2026-12-02 : le setup modulo n attribue plus les peuples comme
+  //  avant (3 peuples au référentiel au lieu de 5) et le joueur 1
+  //  reçoit désormais PEAUX VERTES, peuple qui porte une RÉDUCTION
+  //  DE FONDATION (Union du Klan). Ce test isole la mécanique du
+  //  coût `couts` : on neutralise le peuple du joueur.)
+  p.peuple = 'Basiléens'
   ville.rang = 'Hameau'
   ville.type = 'Ville'
   const orAvant = p.resources['Or']?.stock ?? 0
