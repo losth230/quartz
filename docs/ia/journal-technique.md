@@ -7911,3 +7911,38 @@ moteur. Le peuple PEAUX VERTES était déjà jouable (peuple libre).
   tests, 422 pass (les 23 échecs = rendus React connus, verts en
   CI). diag-out.txt régénéré (log 471 entrées).
 - Docs : section règles 2026-11-18 + cette entrée.
+
+
+## 2026-12-02 — Retrait des peuples NORLS et VERMINES DE KAOSS (arbitrage Thibaut : « seuls les peuples libres et les Khazhags Nains existent »)
+
+- referentiels.json : les fiches NORLS et VERMINES DE KAOSS sont
+  retirées de `peuplesAutres` (round-trip stringify byte-identique
+  vérifié) ; `peuplesAutres == ['Khazhags Nains']`,
+  `peuplesLibres` inchangés (Basiléens, PEAUX VERTES, ELFES D'OR,
+  Sylvains). Aucune construction ne portait `peuples` sur ces deux
+  peuples (vérifié), aucune fiche moteur (effetsPeuple/talentsPeuple)
+  n'en dépendait.
+- defaultConfig.ts : bloc de PURGE dans cfgOf juste après
+  `alignerPeuples` (patron merveilles 2026-10-27, idempotent, SANS
+  bump de tampon — règle (x)) : sans lui, les fiches vides des deux
+  peuples survivaient dans les configs SAUVEGARDÉES comme peuples
+  « personnalisés » hors référentiel, encore rendus par l'onglet
+  Peuples ; + clés mortes retirées de `BANQUE_PEUPLE` (seuls les 5
+  peuples existants portent une banque).
+- États existants : un joueur/habitant dont l'état porte peuple
+  'NORLS' garde l'étiquette (identité sans mécanique, peupleDef
+  undefined, aucun crash) ; setup et tirage des cités libres
+  travaillent désormais dans la liste des 5 peuples.
+- state/config.test.ts : +1 test (référentiel sans les deux noms,
+  purge d'une config convergée, idempotence, peuple perso conservé).
+- Diag : régénéré par le workflow après le push (81e9d648) —
+  log 471 → 466 entrées, commandants J1 3 → 4 : LÉGITIME, la
+  liste des peuples passe de 7 à 5, l'affectation modulo du setup
+  (peuples[(n-1) % peuples.length]) donne d'autres peuples aux
+  joueurs, donc d'autres banques de prénoms — le flux RNG aval
+  est décalé ; les tables de règles/canaux sont inchangées.
+- Validation bac (codeload v4 à la tête 0fcb909, harnais node
+  strip-types + scripts/diag-loader.mjs) : 417/417 natifs verts hors
+  components/@supabase (salon.test.ts = échec bac connu, nécessite
+  @supabase/supabase-js, couvert par la CI) ; diff vs base
+  EXACTEMENT 3 fichiers src + 2 docs.
