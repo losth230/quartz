@@ -412,7 +412,7 @@ function emplacementsMetierVille(
     //  Scientifique PAR Cimetière bâti) n'ouvrent des places QUE
     //  dans la capitale du joueur, quelle que soit la ville où les
     //  Cimetières sont bâtis. Hors capitale : aucun effet.)
-    if (capitaleDe(pj)?.nom === ville.nom) {
+    if (pj && capitaleDe(pj)?.nom === ville.nom) {
       for (const ec of peupleEffetDef(pj?.peuple ?? '', C.config)?.emplacementsMetierCapitale ?? []) {
         if (ec.metier !== metier) continue
         total += ec.places

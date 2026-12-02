@@ -216,7 +216,7 @@ test('Cimetière : +2 % de conversion par exemplaire ; Flamboyant : +1 % par Cim
       chance: (p: number) => { vue = p; return false },
       pickWeighted: (arr: unknown[]) => arr[0],
     } as unknown as Rng
-    applyCultureInfluence(state, leg, rng, { conversions: {} } as PlayerRecap)
+    applyCultureInfluence(state, leg, rng, { conversions: {} } as unknown as PlayerRecap)
     assert.ok(vue > 0, 'le jet de conversion a bien été tenté')
     return vue
   }
@@ -241,7 +241,7 @@ test('Cimetière : +2 % de conversion par exemplaire ; Flamboyant : +1 % par Cim
     chance: (p: number) => { vueN = p; return false },
     pickWeighted: (arr: unknown[]) => arr[0],
   } as unknown as Rng
-  applyCultureInfluence(state, nain, rngN, { conversions: {} } as PlayerRecap)
+  applyCultureInfluence(state, nain, rngN, { conversions: {} } as unknown as PlayerRecap)
   assert.ok(vueN > 0 && vueN < base, 'le Khazhag convertit à la proba de base (aucun buff adverse)')
 })
 
