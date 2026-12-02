@@ -3872,3 +3872,38 @@ intacte, autel (levée/Taudis), Grand Autel (buffs + unicité via
 `merveilleConstruiteAilleurs`), Démo I/III, Mil I inerte vs Mil III,
 Dipl I ratios ×1,02/×1,04, Dipl III (+2 Gardes, +10/+20 Or Baronnie
 → Comté).
+
+
+## 2026-12-02 — Seuls les peuples libres et les Khazhags Nains existent (arbitrage Thibaut)
+
+**Arbitrage.** « Seuls les peuples libres et les Khazhags Nains
+doivent exister. Les autres doivent disparaître. » Acté 2026-12-02 :
+
+- **peuplesLibres** (jouables) : Basiléens, PEAUX VERTES, ELFES D'OR,
+  Sylvains — inchangés ;
+- **peuplesAutres** (PNJ du monde) : les **NORLS** et les **VERMINES
+  DE KAOSS** sont RETIRÉS du référentiel ; seuls les **Khazhags
+  Nains** restent ;
+- les KROVORS, THRAKSANS, LEGIONS D'OUTRE-TOMBE et HOMMES LEZARDS
+  avaient déjà disparu du référentiel lors des vagues précédentes.
+
+**Purge des configs sauvegardées.** Même patron que la purge des
+merveilles (2026-10-27) : un bloc de `cfgOf` filtre `peuplesLibres` et
+`peuplesAutres` des noms retirés, à CHAQUE lecture, idempotent, SANS
+bump de `SCHEMA_VERSION_CONFIG` (règle (x)) — sans lui, `alignerPeuples`
+conservait leurs fiches vides comme des peuples « personnalisés »
+hors référentiel, encore visibles dans l'onglet Peuples. Les clés
+mortes de `BANQUE_PEUPLE` (HOMMES LEZARDS, NAINS, NORLS, LEGIONS
+D'OUTRE-TOMBE, VERMINES DE KAOSS, KROVORS, THRAKSANS) sont retirées ;
+seuls les 5 peuples existants portent une banque de noms.
+
+**États existants.** Un joueur ou habitant dont l'état porte
+`peuple: 'NORLS'` (ou Vermines) garde son étiquette : identité sans
+mécanique, `peupleDef` renvoie undefined, aucun crash. Les nouvelles
+parties ne peuvent plus sélectionner ces peuples (setup et cités
+libres tirent dans la liste restante).
+
+**Verrous.** `state/config.test.ts` (+1 test : référentiel sans les
+deux noms, `peuplesAutres == ['Khazhags Nains']`, purge d'une config
+sauvegardée déjà convergée, idempotence, peuple personnalisé autre
+conservé).
