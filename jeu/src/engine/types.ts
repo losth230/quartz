@@ -162,6 +162,11 @@ export interface TalentPeupleDef {
   nom: string
   /** Texte lisible (affichage + aides de jeu au plateau). */
   texte: string
+  /** Règle de PLATEAU (affichage seul, jamais moteur — même
+   *  convention que effetPlateau des constructions) : fiche
+   *  Légions d'Outre-Tombe 2026-12-02 (Marches funèbres, Croisade
+   *  des morts). */
+  effetPlateau?: string
   emplacementsParRoute?: { metier: string; places: number }[]
   fluxParMetier?: { metiers: string[]; ressource: string; valeur: number }[]
   reductionLeveeParBatiment?: { batiment: string; reduction: number }[]

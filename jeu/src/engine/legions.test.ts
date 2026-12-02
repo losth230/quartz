@@ -357,7 +357,7 @@ test('Militaire I : Cimetières −20 Garnison par exemplaire, plancher 0 ; moit
 })
 
 test('Militaire III « Croisade des morts » : règle de PLATEAU, aucun canal moteur', () => {
-  const { state, leg, vL } = grille()
+  const { state, leg } = grille()
   const C = cfgOf(state.config)
   leg.lauriers = { 'Militaire': 3 }
   const actifs = talentsActifs(leg, C)
