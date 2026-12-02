@@ -1090,10 +1090,13 @@ function peuplesNoms(): string[] {
 }
 
 /** Associe chaque peuple à une banque de noms (Banque 1/2/3 du classeur). */
+//  (2026-12-02 : peuples retirés du référentiel — arbitrage Thibaut
+//   « seuls les peuples libres et les Khazhags Nains existent » — les
+//   clés mortes HOMMES LEZARDS, NAINS, NORLS, LEGIONS D'OUTRE-TOMBE,
+//   VERMINES DE KAOSS, KROVORS et THRAKSANS sont retirées ; seuls les
+//   5 peuples existants portent une banque.)
 const BANQUE_PEUPLE: Record<string, number> = {
-  'Basiléens': 0, 'PEAUX VERTES': 1, 'HOMMES LEZARDS': 0, 'NAINS': 2, "ELFES D'OR": 0,
-  'NORLS': 0, "LEGIONS D'OUTRE-TOMBE": 2, 'VERMINES DE KAOSS': 0, 'KROVORS': 0, 'THRAKSANS': 1,
-  'Khazhags Nains': 2,
+  'Basiléens': 0, 'PEAUX VERTES': 1, "ELFES D'OR": 0, 'Sylvains': 0, 'Khazhags Nains': 2,
 }
 function peupleBanqueOf(): Record<string, number> {
   const out: Record<string, number> = {}
@@ -2054,6 +2057,22 @@ export function cfgOf(config?: GameConfig): Cfg {
       })
     merged.peuplesLibres = alignerPeuples(merged.peuplesLibres)
     merged.peuplesAutres = alignerPeuples(merged.peuplesAutres)
+  }
+  // RETRAIT DES PEUPLES NORLS ET VERMINES DE KAOSS (arbitrage Thibaut
+  //  2026-12-02 : seuls les peuples LIBRES et les KHAZHAGS NAINS
+  //  existent — les autres peuples doivent disparaître. Le
+  //  référentiel ne les porte plus ; ce bloc les PURGE des configs
+  //  sauvegardées (elles garderaient sinon leurs fiches vides comme
+  //  des peuples « personnalisés » hors référentiel, visibles dans
+  //  l'onglet Peuples). Même patron que la purge des MERVEILLES
+  //  (2026-10-27) : appliqué à CHAQUE cfgOf, idempotent, SANS bump
+  //  de SCHEMA_VERSION_CONFIG (règle (x)). Un joueur existant dont
+  //  l'état porte peuple: 'NORLS' garde l'étiquette (identité sans
+  //  mécanique, aucun crash — peupleDef renvoie undefined).
+  {
+    const RETRAITES_PEUPLES = new Set(['NORLS', 'VERMINES DE KAOSS'])
+    merged.peuplesLibres = (merged.peuplesLibres ?? []).filter((p) => !RETRAITES_PEUPLES.has(p.nom))
+    merged.peuplesAutres = (merged.peuplesAutres ?? []).filter((p) => !RETRAITES_PEUPLES.has(p.nom))
   }
   // VIDAGE DES TEXTES « MINISTRE » (retour arbitre Thibaut 2026-10-24
   //  : « garder la ligne titre, vider ses textes ») : le système des
