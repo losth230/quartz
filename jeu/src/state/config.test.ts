@@ -543,6 +543,45 @@ test('config : fiches de peuples vidées (règles de factions retirées intégra
     're-lecture : le garde-fou ne retire rien de plus (idempotent)')
 })
 
+// ── Retrait des peuples NORLS et VERMINES DE KAOSS (arbitrage Thibaut
+//    2026-12-02 : seuls les peuples libres et les Khazhags Nains
+//    existent) ────────────────────────────────────────────────────────
+
+test('config : peuples NORLS et VERMINES DE KAOSS retirés du référentiel et purgés des configs sauvegardées', () => {
+  const c = cloneDefaultConfig()
+  const noms = (l: GameConfig['peuplesLibres']) => l.map((p) => p.nom)
+  assert.ok(!noms(c.peuplesLibres).includes('NORLS') && !noms(c.peuplesLibres).includes('VERMINES DE KAOSS'),
+    'défauts peuplesLibres : aucun peuple retiré')
+  assert.ok(!noms(c.peuplesAutres).includes('NORLS') && !noms(c.peuplesAutres).includes('VERMINES DE KAOSS'),
+    'défauts peuplesAutres : NORLS et VERMINES DE KAOSS absents')
+  assert.deepEqual(noms(c.peuplesAutres), ['Khazhags Nains'],
+    'peuplesAutres : seuls les Khazhags Nains restent')
+  // une config SAUVEGARDÉE AVANT (fiches vides conservées par
+  //  alignerPeuples comme « personnalisées » hors référentiel) est
+  //  PURGÉE à chaque cfgOf, même déjà convergée (patron merveilles)
+  c.schemaVersion = 5
+  c.peuplesAutres = [
+    { nom: 'NORLS', description: '', lignes: [] },
+    { nom: 'VERMINES DE KAOSS', description: '', lignes: [] },
+    { nom: 'Khazhags Nains', description: '', lignes: [] },
+  ] as GameConfig['peuplesAutres']
+  const C = cfgOf(c)
+  assert.deepEqual(C.config.peuplesAutres.map((p) => p.nom), ['Khazhags Nains'],
+    'config sauvegardée : NORLS et VERMINES DE KAOSS purgés, Khazhags Nains conservé')
+  // idempotence
+  const C2 = cfgOf(C.config)
+  assert.equal(C2.config.peuplesAutres.length, 1, 're-lecture : purge idempotente')
+  // un peuple personnalisé HORS des deux retirés est conservé
+  const c3 = cloneDefaultConfig()
+  c3.schemaVersion = 5
+  c3.peuplesAutres = [
+    { nom: 'Peuple maison', description: '', lignes: [] },
+  ] as GameConfig['peuplesAutres']
+  const C3 = cfgOf(c3)
+  assert.deepEqual(C3.config.peuplesAutres.map((p) => p.nom), ['Peuple maison'],
+    'un peuple personnalisé autre que les deux retirés est conservé')
+})
+
 test('config : la ligne titre « Ministre » reste, ses textes sont vidés (retour arbitre 2026-10-24)', () => {
   const c = cloneDefaultConfig()
   const min = c.metiers.find((t) => t.metier === 'Ministre')
