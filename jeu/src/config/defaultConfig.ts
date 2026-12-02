@@ -570,6 +570,23 @@ export interface ConstructionRef {
   buffBatimentEmissaires?: number
   /** Taudis octroyés par exemplaire buffé. */
   buffBatimentTaudis?: number
+  // ── FICHE LÉGIONS D'OUTRE-TOMBE (arbitrage Thibaut 2026-12-02 :
+  //  Cimetière + Flamboyant des Racines). Tous optionnels, absent =
+  //  sans effet.
+  /** Part ADDITIVE de proba de conversion culturelle accordée aux
+   *  habitants de la ville PAR EXEMPLAIRE de ce bâtiment (Cimetière :
+   *  +0,02) — applyCultureInfluence (culture.ts). */
+  conversionPlus?: number
+  /** (Flamboyant des Racines) : part de conversion ADDITIVE par
+   *  exemplaire du bâtiment `buffBatiment` bâti chez le joueur
+   *  (+0,01 par Cimetière), tant que celui-ci tient —
+   *  applyCultureInfluence (culture.ts), même canal buffBatiment*. */
+  buffBatimentConversionPlus?: number
+  /** (Flamboyant des Racines) : à SA construction, +`science`
+   *  Science par exemplaire du bâtiment `batiment` déjà bâti chez le
+   *  constructeur — crédit ONE-TIME dans faireConstruire
+   *  (components/pays/Constructions.ts). */
+  scienceParBatimentALaConstruction?: { batiment: string; science: number }
 }
 /** Un emplacement de métier accordé par une construction (vague 3a). */
 export interface EmplacementDef {
@@ -1090,13 +1107,14 @@ function peuplesNoms(): string[] {
 }
 
 /** Associe chaque peuple à une banque de noms (Banque 1/2/3 du classeur). */
-//  (2026-12-02 : peuples retirés du référentiel — arbitrage Thibaut
-//   « seuls les peuples libres et les Khazhags Nains existent » — les
-//   clés mortes HOMMES LEZARDS, NAINS, NORLS, LEGIONS D'OUTRE-TOMBE,
-//   VERMINES DE KAOSS, KROVORS et THRAKSANS sont retirées ; seuls les
-//   5 peuples existants portent une banque.)
+//  (2026-12-02, arbitrage Thibaut corrigé « seuls les PEAUX VERTES et
+//   les KHAZHAGS NAINS doivent exister, plus les LÉGIONS
+//   D'OUTRE-TOMBE » : Basiléens, ELFES D'OR et Sylvains disparaissent
+//   du référentiel, les Khazhags Nains passent en PEUPLE LIBRE et les
+//   Légions d'Outre-Tombe rejoignent la banque 2 des Khazhags — même
+//   banque de noms de famille, réutilisable par l'arbitre.)
 const BANQUE_PEUPLE: Record<string, number> = {
-  'Basiléens': 0, 'PEAUX VERTES': 1, "ELFES D'OR": 0, 'Sylvains': 0, 'Khazhags Nains': 2,
+  'PEAUX VERTES': 1, 'Khazhags Nains': 2, "Légions d'Outre-Tombe": 2,
 }
 function peupleBanqueOf(): Record<string, number> {
   const out: Record<string, number> = {}
@@ -2069,10 +2087,47 @@ export function cfgOf(config?: GameConfig): Cfg {
   //  de SCHEMA_VERSION_CONFIG (règle (x)). Un joueur existant dont
   //  l'état porte peuple: 'NORLS' garde l'étiquette (identité sans
   //  mécanique, aucun crash — peupleDef renvoie undefined).
+  //  (2026-12-02 CORRIGÉ, 2e arbitrage Thibaut de la journée « tu as
+  //  raison je me suis trompé » : ne restent que PEAUX VERTES,
+  //  KHAZHAGS NAINS et LÉGIONS D'OUTRE-TOMBE. Basiléens, ELFES D'OR
+  //  et Sylvains rejoignent la purge ; et les Khazhags Nains —
+  //  peuple AUTRE depuis l'origine — deviennent un peuple LIBRE
+  //  JOABLE (le référentiel les a déplacés) : le bloc DÉPLACE la
+  //  fiche d'une liste à l'autre dans les configs sauvegardées
+  //  (idempotent : déjà libres → rien). Une fiche « Khazhags Nains »
+  //  personnalisée dans peuplesLibres d'une config convergée plus
+  //  tôt n'est PAS écrasée — le déplacement ne s'applique que si
+  //  elle manque.)
   {
-    const RETRAITES_PEUPLES = new Set(['NORLS', 'VERMINES DE KAOSS'])
+    const RETRAITES_PEUPLES = new Set([
+      'NORLS', 'VERMINES DE KAOSS', 'Basiléens', "ELFES D'OR", 'Sylvains',
+    ])
     merged.peuplesLibres = (merged.peuplesLibres ?? []).filter((p) => !RETRAITES_PEUPLES.has(p.nom))
     merged.peuplesAutres = (merged.peuplesAutres ?? []).filter((p) => !RETRAITES_PEUPLES.has(p.nom))
+    if (!(merged.peuplesLibres ?? []).some((p) => p.nom === 'Khazhags Nains')) {
+      const khz = (merged.peuplesAutres ?? []).find((p) => p.nom === 'Khazhags Nains')
+      if (khz) {
+        merged.peuplesLibres = [...(merged.peuplesLibres ?? []), khz]
+      }
+    }
+    // dans tous les cas, les Khazhags ne restent pas dans peuplesAutres
+    //  (le référentiel les a déplacés ; migrerFactions les a déjà
+    //  ré-ajoutés aux libres depuis les défauts si la config ne les
+    //  y portait pas)
+    merged.peuplesAutres = (merged.peuplesAutres ?? []).filter((p) => p.nom !== 'Khazhags Nains')
+    // COMPLÉTION des peuples manquants du référentiel courant : une
+    //  config CONVERGÉE (version à jour) qui date d'avant l'ajout
+    //  des Légions d'Outre-Tombe ou du déplacement des Khazhags ne
+    //  passe PAS par migrerFactions (garde-fou de version) — sans
+    //  ce bloc, elle ne verrait jamais les nouveaux peuples
+    //  jouables. Ajout SEULEMENT des manquants (clone de la fiche
+    //  par défaut) ; un peuple personnalisé n'est jamais touché.
+    //  Idempotent.
+    for (const d of DEFAULT_CONFIG.peuplesLibres) {
+      if (!(merged.peuplesLibres ?? []).some((p) => p.nom === d.nom)) {
+        merged.peuplesLibres = [...(merged.peuplesLibres ?? []), structuredClone(d)]
+      }
+    }
   }
   // VIDAGE DES TEXTES « MINISTRE » (retour arbitre Thibaut 2026-10-24
   //  : « garder la ligne titre, vider ses textes ») : le système des

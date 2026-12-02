@@ -1797,33 +1797,22 @@
   ],
   "peuplesLibres": [
     {
-      "nom": "Basiléens",
-      "description": "",
-      "lignes": []
-    },
-    {
       "nom": "PEAUX VERTES",
       "description": "",
       "lignes": []
     },
     {
-      "nom": "ELFES D'OR",
+      "nom": "Khazhags Nains",
       "description": "",
       "lignes": []
     },
     {
-      "nom": "Sylvains",
+      "nom": "Légions d'Outre-Tombe",
       "description": "",
       "lignes": []
     }
   ],
-  "peuplesAutres": [
-    {
-      "nom": "Khazhags Nains",
-      "description": "",
-      "lignes": []
-    }
-  ],
+  "peuplesAutres": [],
   "effetsPeuple": [
     {
       "nom": "Khazhags Nains",
@@ -1890,6 +1879,18 @@
         {
           "ressource": "Or",
           "valeur": 5
+        }
+      ]
+    },
+    {
+      "nom": "Légions d'Outre-Tombe",
+      "effetHabitants": "Résilience : les personnages des Légions d'Outre-Tombe ont 2 % de chances de moins de contracter des maladies.",
+      "effetJoueur": "Vénérer Yehudiah : +1 emplacement de Scientifique dans votre capitale.",
+      "maladieContractMod": -0.02,
+      "emplacementsMetierCapitale": [
+        {
+          "metier": "Scientifique",
+          "places": 1
         }
       ]
     }
@@ -2051,6 +2052,80 @@
           "places": 2
         }
       ]
+    },
+    {
+      "peuple": "Légions d'Outre-Tombe",
+      "voie": "Culturelle",
+      "laurierMin": 1,
+      "nom": "Liturgies des tombes",
+      "texte": "Vos Cimetières offrent +2 emplacements d'Artiste.",
+      "emplacementsParBatiment": [
+        {
+          "batiment": "Cimetière",
+          "metier": "Artiste",
+          "places": 2
+        }
+      ]
+    },
+    {
+      "peuple": "Légions d'Outre-Tombe",
+      "voie": "Culturelle",
+      "laurierMin": 3,
+      "nom": "Culte des ancêtres",
+      "texte": "Augmente la production de tourisme totale de 10 %.",
+      "multTourismeJoueur": 0.1
+    },
+    {
+      "peuple": "Légions d'Outre-Tombe",
+      "voie": "Scientifique",
+      "laurierMin": 1,
+      "nom": "Sagesse des stèles",
+      "texte": "+1 emplacement de Scientifique dans votre capitale par Cimetière que vous avez bâti.",
+      "emplacementsParBatimentCapitale": [
+        {
+          "batiment": "Cimetière",
+          "metier": "Scientifique",
+          "places": 1
+        }
+      ]
+    },
+    {
+      "peuple": "Légions d'Outre-Tombe",
+      "voie": "Scientifique",
+      "laurierMin": 3,
+      "nom": "Sagesse interdite",
+      "texte": "Vos Scientifiques produisent +0,15 Science par tour.",
+      "fluxParMetier": [
+        {
+          "metiers": [
+            "Scientifique"
+          ],
+          "ressource": "Science",
+          "valeur": 0.15
+        }
+      ]
+    },
+    {
+      "peuple": "Légions d'Outre-Tombe",
+      "voie": "Militaire",
+      "laurierMin": 1,
+      "nom": "Marches funèbres",
+      "texte": "Vos armées peuvent traverser les rivières et entrer dans les marais pour 1 PM. Les Cimetières réduisent la Garnison des habitations qui les abritent de 20.",
+      "effetPlateau": "vos armées peuvent traverser les rivières et entrer dans les marais pour 1 PM (effet de plateau)",
+      "garnisonParBatiment": [
+        {
+          "batiment": "Cimetière",
+          "garnison": -20
+        }
+      ]
+    },
+    {
+      "peuple": "Légions d'Outre-Tombe",
+      "voie": "Militaire",
+      "laurierMin": 3,
+      "nom": "Croisade des morts",
+      "texte": "Vous pouvez lever deux armées par saison. Vous pouvez posséder une armée supplémentaire.",
+      "effetPlateau": "vous pouvez lever deux armées par saison et posséder une armée supplémentaire (effet de plateau)"
     }
   ],
   "tourismeSeuils": [
@@ -6626,6 +6701,109 @@
         {
           "ressource": "Pierre",
           "valeur": 20
+        }
+      ]
+    },
+    {
+      "categorie": "Bâtiment",
+      "groupe": "Ville",
+      "famille": "Economique",
+      "nom": "Cimetière",
+      "cout": "",
+      "production": "",
+      "description": "",
+      "effets": [],
+      "rangMinHabitation": 1,
+      "batimentDeFaction": true,
+      "peuples": [
+        "Légions d'Outre-Tombe"
+      ],
+      "emplacements": [
+        {
+          "metier": "Guérisseur",
+          "places": 2
+        }
+      ],
+      "bonheurApporte": 5,
+      "conversionPlus": 0.02,
+      "effetPlateau": "un Cimetière doit être bâti à 7 cases ou moins d'un autre Cimetière (effet de plateau)",
+      "couts": [
+        {
+          "ressource": "Pierre",
+          "valeur": 8
+        },
+        {
+          "ressource": "Or",
+          "valeur": 12
+        }
+      ]
+    },
+    {
+      "categorie": "Bâtiment",
+      "groupe": "Château",
+      "famille": "Economique",
+      "nom": "Cimetière",
+      "cout": "",
+      "production": "",
+      "description": "",
+      "effets": [],
+      "rangMinHabitation": 1,
+      "batimentDeFaction": true,
+      "peuples": [
+        "Légions d'Outre-Tombe"
+      ],
+      "emplacements": [
+        {
+          "metier": "Guérisseur",
+          "places": 2
+        }
+      ],
+      "bonheurApporte": 5,
+      "conversionPlus": 0.02,
+      "effetPlateau": "un Cimetière doit être bâti à 7 cases ou moins d'un autre Cimetière (effet de plateau)",
+      "couts": [
+        {
+          "ressource": "Pierre",
+          "valeur": 8
+        },
+        {
+          "ressource": "Or",
+          "valeur": 12
+        }
+      ]
+    },
+    {
+      "categorie": "Bâtiment",
+      "groupe": "Ville",
+      "famille": "Merveille",
+      "nom": "Flamboyant des Racines",
+      "cout": "",
+      "production": "",
+      "description": "",
+      "effets": [],
+      "rangMinHabitation": 1,
+      "batimentDeFaction": true,
+      "peuples": [
+        "Légions d'Outre-Tombe"
+      ],
+      "buffBatiment": "Cimetière",
+      "buffBatimentConversionPlus": 0.01,
+      "scienceParBatimentALaConstruction": {
+        "batiment": "Cimetière",
+        "science": 10
+      },
+      "couts": [
+        {
+          "ressource": "Or",
+          "valeur": 60
+        },
+        {
+          "ressource": "Pierre",
+          "valeur": 60
+        },
+        {
+          "ressource": "Bois",
+          "valeur": 60
         }
       ]
     }

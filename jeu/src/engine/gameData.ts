@@ -70,12 +70,13 @@ export function peupleEffetDef(nom: string, cfg?: GameConfig): import('./types')
 
 /** Modificateur ADDITIF (points absolus) porté par le PEUPLE d'un
  *  habitant pour une clé d'effet (migrationBonheurMod,
- *  conversionProbaMod). Le peuple est hérité de la mère et ne
- *  change JAMAIS — un habitant sans peuple (vieille sauvegarde non
- *  rattrapée) ne porte aucun effet (0). Pure. */
+ *  conversionProbaMod, maladieContractMod — fiche Légions
+ *  d'Outre-Tombe « Résilience », 2026-12-02). Le peuple est hérité
+ *  de la mère et ne change JAMAIS — un habitant sans peuple (vieille
+ *  sauvegarde non rattrapée) ne porte aucun effet (0). Pure. */
 export function modPeupleHabitant(
   c: import('./types').Character,
-  key: 'migrationBonheurMod' | 'conversionProbaMod',
+  key: 'migrationBonheurMod' | 'conversionProbaMod' | 'maladieContractMod',
   C?: Cfg,
 ): number {
   return peupleEffetDef(c.peuple ?? '', C?.config)?.[key] ?? 0

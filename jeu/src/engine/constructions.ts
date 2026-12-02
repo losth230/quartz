@@ -467,6 +467,21 @@ export function resumeConstruction(ref: ConstructionRef | undefined, cfg?: GameC
     if (ref.buffBatimentTaudis) bout.push(`+${ref.buffBatimentTaudis} Taudis`)
     if (bout.length > 0) parts.push(`chaque ${ref.buffBatiment} : ${bout.join(', ')} (tant que ce bâtiment tient)`)
   }
+  // (Fiche Légions d'Outre-Tombe 2026-12-02 : canaux du Cimetière et
+  //  du Flamboyant des Racines — conversionPlus, buffBatimentConversionPlus,
+  //  scienceParBatimentALaConstruction — même convention : l'effet
+  //  vit dans le référentiel, il doit être visible dans le picker
+  //  « + Construire », les badges de la carte et le wiki.)
+  if (ref.conversionPlus) {
+    parts.push(`+${Math.round(ref.conversionPlus * 100)} % chances de conversion des habitants de l'habitation`)
+  }
+  if (ref.buffBatiment && ref.buffBatimentConversionPlus) {
+    parts.push(`chaque ${ref.buffBatiment} : +${Math.round(ref.buffBatimentConversionPlus * 100)} % chances de conversion (tant que ce bâtiment tient)`)
+  }
+  if (ref.scienceParBatimentALaConstruction) {
+    const spa = ref.scienceParBatimentALaConstruction
+    parts.push(`à sa construction : +${spa.science} Science par ${spa.batiment} que vous avez bâti`)
+  }
   // (Merveilles NATURELLES, retour Thibaut 2026-11-15 « caverne de la
   //  tisseuse et jardins flamboyants n'ont pas de texte » : leurs deux
   //  canaux dédiés — effetsParRang (Caverne : +1 Soie PAR RANG

@@ -278,6 +278,26 @@ export function faireConstruire(o: {
       //  la production Tourisme ; le stock est RECALCULÉ =
       //  production courante (jamais cumulé).
       resynchroniserTourisme(s, t, `${nom} construit(e) à ${ville.nom}`)
+      // (Fiche Légions d'Outre-Tombe 2026-12-02, Flamboyant des
+      //  Racines : crédit ONE-TIME de +`science` Science par
+      //  exemplaire du bâtiment visé DÉJÀ BÂTI chez le constructeur,
+      //  canal scienceParBatimentALaConstruction du référentiel. Le
+      //  bâtiment fraîchement poussé n'est pas encore compté (il
+      //  s'agit des Cimetières préexistants) ; sans exemplaire,
+      //  aucun crédit, aucun log.)
+      const spa = ref?.scienceParBatimentALaConstruction
+      if (spa) {
+        const nb = t.villes.reduce(
+          (n, v) => n + (v.batiments ?? []).filter((b) => b === spa.batiment).length, 0)
+        if (nb > 0) {
+          const rs = t.resources['Science']
+          if (rs) rs.stock += spa.science * nb
+          s.log.push({
+            turn: s.turn, type: 'Système', joueur: t.n,
+            texte: `⚗ ${nom} : +${fmt(spa.science * nb)} Science (${fmt(spa.science)} par ${spa.batiment} bâti, ${nb} exemplaire${nb > 1 ? 's' : ''}).`,
+          })
+        }
+      }
       s.log.push({
         turn: s.turn, type: 'Système', joueur: t.n,
         texte: `🏗 ${amelioreDe ? `${amelioreDe} amélioré(e) en ${nom}` : `${nom} construit(e)`} à ${ville.nom} — coût déduit du stock : ${parts.length ? parts.join(' + ') : 'gratuit'}.`,

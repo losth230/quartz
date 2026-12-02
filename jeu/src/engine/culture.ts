@@ -42,6 +42,7 @@ import { cfgOf, modPeupleHabitant } from './gameData'
 import { bump, fullName } from './shared'
 import { conversionLocaleBatimentsVille, ancrageConversionMultVille } from './batiments'
 import { productionTourismeBatiment } from './batiments'
+import { constructionRef } from './constructions'
 import { detailGainsVille } from './economie'
 import { effetsDogmeCulture } from './dogmes'
 
@@ -157,11 +158,43 @@ export function applyCultureInfluence(state: GameState, p: Player, rng: Rng, rec
     //  de conversion des habitants de cette habitation réduites de
     //  10 % » — retour au tirage 2026-11-16 : la résistance ×N se
     //  lit DIRECTEMENT sur la proba du jet, ÷N.)
-    const proba = Math.max(0,
-      C.p.conversionProba / (villeAccueil ? ancrageConversionMultVille(villeAccueil, C) : 1)
+    // (Fiche Légions d'Outre-Tombe 2026-12-02 : les CIMETIÈRES
+    //  ajoutent des points ADDITIFS de conversion — +`conversionPlus`
+    //  PAR EXEMPLAIRE dans la ville d'accueil (+2 % par Cimetière),
+    //  et +`buffBatimentConversionPlus` par Cimetière DU PAYS tant
+    //  que le Flamboyant des Racines tient (+1 %), même canal
+    //  buffBatiment* que le Grand Autel Noirecendre.)
+    let proba = C.p.conversionProba / (villeAccueil ? ancrageConversionMultVille(villeAccueil, C) : 1)
       // (Effets de peuple, arbitrage Thibaut 2026-11-16 : modificateur
       //  ADDITIF en points absolus, ex. Khazhags Nains −0,02.)
-      + modPeupleHabitant(c, 'conversionProbaMod', C))
+      + modPeupleHabitant(c, 'conversionProbaMod', C)
+    for (const b of villeAccueil?.batiments ?? []) {
+      proba += constructionRef(b, C.config)?.conversionPlus ?? 0
+    }
+    // Le Flamboyant des Racines buffe les Cimetières du PAYS entier :
+    //  on compte les exemplaires du bâtiment buffé chez le joueur
+    //  (toutes villes), puis chaque construction BUFF-porteuse
+    //  construite ajoute sa part PAR exemplaire.
+    {
+      const nbBuffs = new Map<string, number>()
+      for (const v of p.villes) {
+        for (const b of v.batiments ?? []) {
+          const refBuff = constructionRef(b, C.config)
+          if (refBuff?.buffBatiment) {
+            nbBuffs.set(refBuff.buffBatiment, (nbBuffs.get(refBuff.buffBatiment) ?? 0)
+              + (refBuff.buffBatimentConversionPlus ?? 0))
+          }
+        }
+      }
+      if (nbBuffs.size > 0) {
+        for (const v of p.villes) {
+          for (const b of v.batiments ?? []) {
+            proba += (nbBuffs.get(b) ?? 0)
+          }
+        }
+      }
+    }
+    proba = Math.max(0, proba)
     if (!rng.chance(proba)) continue
     const poids = poidsConversion(state, C, pression, villeAccueil)
     // (Dogme du Nationalisme, correctif arbitre Thibaut du 30/10 :

@@ -15,6 +15,7 @@ import { rangNiveau } from './rangs'
 import { effetsDogmeCulture } from './dogmes'
 import { garnisonConstructionRef } from './constructions'
 import { amenagementRef } from './amenagements'
+import { talentsActifs } from './talentsPeuple'
 
 /** Garnison des habitations d'une ville : garnisons statiques des
  *  bâtiments, bonus de la loi du régime (ex. Autoritarisme : +
@@ -81,6 +82,18 @@ export function garnisonHabitationVille(p: Player, ville: City, C: Cfg, state?: 
   //  sur une ville tierce), même famille que la Ferveur martiale
   //  mais à montant FIXE (pas × rang). Plancher 0 ci-dessous.)
   if (state) g -= malusGuerresSaintes(state, ville, C)
+  // (Fiche Légions d'Outre-Tombe 2026-12-02, Militaire I « Marches
+  //  funèbres » : chaque exemplaire du bâtiment `batiment` construit
+  //  dans l'habitation AJOUTE `garnison` NÉGATIF à sa Garnison (les
+  //  Cimetières réduisent la garnison de 20) — valeur d'ÉTAT, le
+  //  plancher 0 ci-dessous protège les vieilles garnisons faibles.)
+  if (state) {
+    for (const t of talentsActifs(p, C)) {
+      for (const gb of t.garnisonParBatiment ?? []) {
+        g += gb.garnison * (ville.batiments ?? []).filter((b) => b === gb.batiment).length
+      }
+    }
+  }
   // (RETRAIT 2026-10-24 : le plancher « Combler les lacunes » des
   //  technologies n'existe plus — système de progrès supprimé.
   //  NOUVEAU PLANCHER 0 (refonte 12 lois, 2026-10-29) : la Ferveur

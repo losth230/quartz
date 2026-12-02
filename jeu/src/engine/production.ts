@@ -27,6 +27,7 @@ import { loisHabitants, detailLoisHabitants } from './regimes'
 import { citesLibresDe, detailCiteLibre } from './citesLibres'
 import { bonusProximite } from './villes'
 import { effetsCommerceJoueur, detailCommerceJoueur } from './commerce'
+import { talentsActifs } from './talentsPeuple'
 import { pelerinageJoueur, culturesDimieres, dimeCulture } from './pelerinage'
 
 export interface ProductionDetail {
@@ -290,6 +291,16 @@ export function productionVille(
     for (const [res, v] of Object.entries(canal)) {
       total[res] = (total[res] ?? 0) + v
     }
+  }
+  // (Fiche Légions d'Outre-Tombe 2026-12-02, Culturelle III « Culte
+  //  des ancêtres » : production de Tourisme TOTALE du joueur
+  //  ×(1+part), talents additifs — appliqué au canal Tourisme de
+  //  CHAQUE ville ; le stock joueur est recalculé = production
+  //  (regimes.ts tourismeCourant), le total suit donc mécaniquement.)
+  if (total['Tourisme']) {
+    const multTourisme = 1 + talentsActifs(p, C).reduce(
+      (n, t) => n + (t.multTourismeJoueur ?? 0), 0)
+    total['Tourisme'] *= multTourisme
   }
   return { batiments, amenagements, nourrEte, autres, habitants, total }
 }

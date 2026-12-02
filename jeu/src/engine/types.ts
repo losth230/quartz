@@ -124,6 +124,16 @@ export interface EffetPeupleDef {
    *  Porté par le peuple du JOUEUR : debiterCoutHabitation
    *  (habitations.ts), clampé à 0 par ressource. */
   reductionCoutFondation?: Array<{ ressource: string; valeur: number }>
+  // ── FICHE LÉGIONS D'OUTRE-TOMBE (arbitrage Thibaut 2026-12-02) —
+  //    champs optionnels, portés comme les autres clés ci-dessus.
+  /** « Résilience » : modificateur ADDITIF de la proba de CONTRACTER
+   *  une maladie pour un HABITANT de ce peuple (−0,02), lu par
+   *  maladieStep (sante.ts) via modPeupleHabitant. */
+  maladieContractMod?: number
+  /** « Vénérer Yehudiah » : emplacements de métier ouverts dans la
+   *  SEULE CAPITALE du joueur, portés par le peuple du JOUEUR (+1
+   *  Scientifique) — emplacementsMetierVille (metiers.ts). */
+  emplacementsMetierCapitale?: Array<{ metier: string; places: number }>
 }
 
 /** TALENTS DE PEUPLE — fiche de faction « base au setup + talents
@@ -183,6 +193,25 @@ export interface TalentPeupleDef {
    *  « +10 Or par rang de votre pays ») — prixArmee (armees.ts),
    *  paramètre suzerain. */
   surcoutLeveeVassalParRangPays?: number
+  // ── Canaux LÉGIONS D'OUTRE-TOMBE (fiche 2026-12-02) — tous
+  //    optionnels, portés par le peuple du JOUEUR, dérivés de
+  //    p.lauriers.
+  /** Part multiplicative du Tourisme TOTAL produit par les villes
+   *  du joueur (×(1+v), Culturelle III « Culte des ancêtres »
+   *  +10 %) — productionVille (production.ts), canal Tourisme de
+   *  chaque ville. */
+  multTourismeJoueur?: number
+  /** Chaque exemplaire du bâtiment `batiment` construit chez le
+   *  joueur ouvre +N emplacements de `metier` dans la SEULE CAPITALE
+   *  (Scientifique I « Sagesse des stèles » : +1 Scientifique par
+   *  Cimetière bâti) — emplacementsMetierVille (metiers.ts). */
+  emplacementsParBatimentCapitale?: Array<{ batiment: string; metier: string; places: number }>
+  /** Chaque exemplaire du bâtiment `batiment` construit dans la
+   *  ville AJOUTE `garnison` à la Garnison de l'habitation (Militaire
+   *  I « Marches funèbres », valeur NÉGATIVE : les Cimetières
+   *  réduisent la garnison de 20) — garnisonHabitationVille
+   *  (garnisons.ts), plancher 0. */
+  garnisonParBatiment?: Array<{ batiment: string; garnison: number }>
 }
 
 export interface BuildingDef {

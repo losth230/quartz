@@ -18,6 +18,7 @@ import { metiersDisponiblesRang } from './habitations'
 import { rangNiveau } from './rangs'
 import { villeCotiere } from './geographie'
 import { effetsDogmeCulture } from './dogmes'
+import { capitaleDe } from './factions'
 
 // ── Professeurs ─────────────────────────────────────────────────────────
 
@@ -403,6 +404,25 @@ function emplacementsMetierVille(
       for (const er of t.emplacementsParRangHabitation ?? []) {
         if (er.metier !== metier) continue
         total += er.places * rangNiveau(ville, C)
+      }
+    }
+    // (Fiche Légions d'Outre-Tombe 2026-12-02 : les emplacements de
+    //  la CAPITALE — le peuple du joueur (Vénérer Yehudiah : +1
+    //  Scientifique) et le talent Sagesse des stèles (+1
+    //  Scientifique PAR Cimetière bâti) n'ouvrent des places QUE
+    //  dans la capitale du joueur, quelle que soit la ville où les
+    //  Cimetières sont bâtis. Hors capitale : aucun effet.)
+    if (capitaleDe(pj)?.nom === ville.nom) {
+      for (const ec of peupleEffetDef(pj?.peuple ?? '', C.config)?.emplacementsMetierCapitale ?? []) {
+        if (ec.metier !== metier) continue
+        total += ec.places
+      }
+      for (const t of talentsActifs(pj, C)) {
+        for (const eb of t.emplacementsParBatimentCapitale ?? []) {
+          if (eb.metier !== metier) continue
+          total += eb.places * pj.villes.reduce(
+            (n, v) => n + (v.batiments ?? []).filter((b) => b === eb.batiment).length, 0)
+        }
       }
     }
   }

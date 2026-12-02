@@ -8,7 +8,7 @@
 import { retirerDeLIndexPopulation } from './indexPopulation'
 import type { Character, GameState, Player, PlayerRecap } from './types'
 import { makeRng, type Rng } from './rng'
-import { cfgOf, cultureDef, traitDef, type Cfg } from './gameData'
+import { cfgOf, cultureDef, traitDef, modPeupleHabitant, type Cfg } from './gameData'
 import { buildingDef } from './gameData2'
 import { bump, bumpMouvement, fullName, isNobleDyn, toutesLesPopulations } from './shared'
 import { metierAllowedForCharacter } from './metiers'
@@ -93,6 +93,11 @@ export function maladieStep(state: GameState, p: Player, c: Character, rng: Rng,
   //  qu'ils vivent — culture PROPRE du personnage, même lecture que
   //  la loi « Lavages de main » du Déisme, additif au reste.)
   contractMod += effetsDogmeCulture(state, c.culture, 'maladieContractMod', C)
+  // (Fiche Légions d'Outre-Tombe 2026-12-02 « Résilience » : −2 % de
+  //  contraction pour un HABITANT de ce peuple, où qu'il vive —
+  //  peuple PROPRE du personnage, même lecture additive que la loi
+  //  « Lavages de main » du Déisme et les dogmes de la Santé.)
+  contractMod += modPeupleHabitant(c, 'maladieContractMod', C)
   if (c.statut === 'Sain' || c.statut === 'Enceinte') {
     // (RETRAIT 2026-10-25 : plus de surrisque grossesse — les
     //  femmes enceintes contractent comme les autres)
