@@ -3907,3 +3907,94 @@ libres tirent dans la liste restante).
 deux noms, `peuplesAutres == ['Khazhags Nains']`, purge d'une config
 sauvegardée déjà convergée, idempotence, peuple personnalisé autre
 conservé).
+
+
+## 2026-12-02 (corrigé, 12h05) — Ne restent que PEAUX VERTES, Khazhags Nains et Légions d'Outre-Tombe
+
+**Arbitrage.** « Tu as raison je me suis trompé : seuls les
+PEAUX VERTES et les Khazhags Nains doivent exister. Les autres
+doivent disparaître. De plus, voici un 3e peuple à ajouter et
+coder : les Légions d'Outre-Tombe. » Compléments demandés à
+l'arbitre et actés : « médecin » = métier **Guérisseur**,
+« chercheur » = métier **Scientifique**, « Artiste » = le métier
+existant (5 Tourisme) ; les Légions d'Outre-Tombe sont un peuple
+**JOUABLE** (« il n'y a pas de peuple PNJ ») ; Militaire I : les
+garnisons réduites de 20 sont celles des **habitations qui
+abritent un Cimetière, par exemplaire**.
+
+**Peuples.** `peuplesLibres` = PEAUX VERTES, Khazhags Nains,
+Légions d'Outre-Tombe (les Khazhags, peuple « autre » depuis
+l'origine, deviennent JOUABLES) ; `peuplesAutres` = **VIDE**.
+Basiléens, ELFES D'OR et Sylvains disparaissent du référentiel.
+La purge de `cfgOf` (matin) est étendue aux trois noms, PLUS un
+DÉPLACEMENT Khazhags autres → libres et une COMPLÉTION : une
+config déjà convergée (tampon à jour) ne passe pas par
+`migrerFactions` ; le bloc lui ré-ajoute les peuples du
+référentiel courant qui lui manquent (idempotent, règle (x)).
+`BANQUE_PEUPLE` = { PEAUX VERTES : 1, Khazhags Nains : 2,
+Légions d'Outre-Tombe : 2 } (les Légions réutilisent la banque 2,
+arbitrable). Les identités des vieilles sauvegardes (Basiléens,
+etc.) restent des étiquettes sans mécanique, aucun crash.
+
+**Fiche Légions d'Outre-Tombe** (noms de talents inventés,
+renommables par l'arbitre) :
+
+- **Base** : *Résilience* (habitants) : −2 % de contraction des
+  maladies — nouveau canal `maladieContractMod` d'`EffetPeupleDef`,
+  lu par `maladieStep` via `modPeupleHabitant` (union étendue),
+  additif aux lois/dogmes de la Santé. *Vénérer Yehudiah*
+  (joueur) : +1 emplacement de Scientifique dans la CAPITALE —
+  nouveau canal `emplacementsMetierCapitale`, lu par
+  `emplacementsMetierVille` (test `capitaleDe(p)` de factions.ts).
+- **Cimetière** (bâtiment de faction, Ville ET Château,
+  8 Pierres + 12 Or) : 2 emplacements de Guérisseur (canal
+  `emplacements` — le cap Guérisseur, non borné sans lui, devient
+  2 par exemplaire), +5 Bonheur (`bonheurApporte`), +2 % de
+  chances de conversion des habitants — nouveau canal
+  `conversionPlus`, lu dans `applyCultureInfluence` PAR EXEMPLAIRE
+  de la ville d'accueil. Distance « à 7 cases ou moins d'un autre
+  Cimetière » : règle de PLATEAU (`effetPlateau`), le moteur
+  n'a pas de grille de distance.
+- **Flamboyant des Racines** (merveille de faction, unique au
+  monde, 60 Or + 60 Pierres + 60 Bois) : tant qu'il tient, chaque
+  Cimetière du PAYS prend +1 % de conversion — nouveau canal
+  `buffBatimentConversionPlus`, même patron `buffBatiment*` que
+  le Grand Autel Noirecendre, compté sur les exemplaires du
+  bâtiment buffé CHEZ LE JOUEUR (toutes villes) ; à sa
+  construction, +10 Science PAR Cimetière déjà bâti — canal
+  `scienceParBatimentALaConstruction`, crédit ONE-TIME dans
+  `faireConstruire` (mutateur UI, log Système).
+- **Culturelle I « Liturgies des tombes »** : +2 emplacements
+  d'Artiste par Cimetière (canal `emplacementsParBatiment`
+  existant) ; **III « Culte des ancêtres »** : production de
+  Tourisme totale ×1,10 — nouveau canal `multTourismeJoueur`,
+  appliqué au canal Tourisme de `productionVille` (le total
+  joueur = somme des villes suit mécaniquement).
+- **Scientifique I « Sagesse des stèles »** : +1 emplacement de
+  Scientifique dans la CAPITALE par Cimetière BÂTI (toutes
+  villes) — nouveau canal `emplacementsParBatimentCapitale` ;
+  **III « Sagesse interdite »** : Scientifiques +0,15 Science par
+  tour (canal `fluxParMetier` existant).
+- **Militaire I « Marches funèbres »** : rivières/marais à 1 PM
+  (règle de PLATEAU, texte seul) + les Cimetières réduisent de 20
+  la Garnison des habitations qui les abritent — nouveau canal
+  `garnisonParBatiment` (valeur négative, PAR EXEMPLAIRE, lu par
+  `garnisonHabitationVille`, plancher 0 existant) ; **III
+  « Croisade des morts »** : 2 armées par saison + 1 armée
+  supplémentaire — règle de PLATEAU, aucun canal moteur.
+
+**Verrous.** `engine/legions.test.ts` (13 tests : référentiel
+fiche/talents/constructions, Résilience, Vénérer Yehudiah
+(capitale seule), Cimetière (caps Guérisseur, bonheur, conversion
+mesurée par un Rng enregistreur, buff Flamboyant niveau pays),
+Culturelle I/III, Scientifique I/III, Militaire I (garnison −20,
+plancher) et III (plateau inerte). `state/config.test.ts` :
+réécriture du test de purge (3 peuples libres dans l'ordre,
+`peuplesAutres` vide, purge des 3 noms, déplacement Khazhags,
+complétion Légions, idempotence, peuple perso conservé) ;
+fiche « personnalisée » du test des fiches vidées basculée de
+Basiléens (désormais purgé) à PEAUX VERTES. Compteurs merveilles
+12 → 13 (référentiel, convergence, idempotence, config v5 :
+94 bâtiments). `habitations.test.ts` : le test du coût `couts`
+neutralise le peuple du joueur (le setup modulo lui donne
+désormais PEAUX VERTES, peuple à réduction de fondation).
