@@ -8017,3 +8017,20 @@ feat, 20584600 test, 7ba86427 docs règles, ce journal).
 - Diag : le workflow a re-committé (192fd6e3, diag-out.txt seul) ;
   le flux RNG du setup est de nouveau LÉGITIMEMENT décalé (5 → 3
   peuples dans le modulo peuples[(n-1) % length]).
+- CI : DEUX fixes de typecheck strict après les annotations des
+  check-runs (l'API logs n'est pas lisible anonymement, les
+  ANNOTATIONS le sont — check-runs/{id}/annotations) :
+  ba09fdac (pj possiblement undefined passé à capitaleDe dans
+  emplacementsMetierVille ; cast { conversions: {} } as PlayerRecap
+  → as unknown as, le récap a des champs requis) puis ad0e198c
+  (champ effetPlateau absent de TalentPeupleDef — les talents de
+  plateau des Légions le portent au référentiel, le champ rejoint
+  l'interface avec la convention des constructions ; vL
+  déclarée inutilisée dans legions.test.ts, noUnusedLocals).
+  Après ad0e198c : CI jeu, Deploy Pages et diag SUCCESS, bundle
+  live vérifié (Cimetière, Flamboyant des Racines, Légions
+  d'Outre-Tombe, Liturgies des tombes, Marches funèbres présents
+  dans assets/index-DtPgz1Ki.js). Les échecs « diag » des commits
+  intermédiaires étaient l'auto-réparation habituelle : le setup
+  modulo (5 → 3 peuples) décale le flux RNG, diag-out.txt change,
+  le workflow le commite (192fd6e3) puis repasse au vert.
