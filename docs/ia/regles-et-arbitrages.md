@@ -3998,3 +3998,18 @@ Basiléens (désormais purgé) à PEAUX VERTES. Compteurs merveilles
 94 bâtiments). `habitations.test.ts` : le test du coût `couts`
 neutralise le peuple du joueur (le setup modulo lui donne
 désormais PEAUX VERTES, peuple à réduction de fondation).
+
+
+## JdR — retrait de la méta-monnaie Espoir/Désespoir (2026-12-06)
+
+- **La méta-monnaie Espoir/Désespoir est supprimée du système JdR** (arbitrage
+  Thibaut, session du 2026-12-06) : plus de dé de couleur distincte, plus de
+  réserve d'Espoir côté joueurs ni de Désespoir côté MJ. La section
+  « Espoir et Désespoir » a été retirée de content/JdR/Règles/Règles.md.
+- **La règle Expériences et Valeurs est conservée** (+2d6 sur un test cohérent
+  avec les expériences/valeurs du personnage), désormais sans coût en Espoir ;
+  sa **recharge exacte reste à définir** (marqué dans le texte des règles).
+- **Hors périmètre de cet arbitrage** : la peur et l'état Paniqué, les
+  immunités « Peur » des créatures et les phobies des Traums restent inchangés ;
+  l'« Aura de désespoir » du Chevalier noir (Revenant) est un simple nom de
+  capacité, sans lien avec la méta-monnaie, et n'est pas modifiée.

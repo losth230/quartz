@@ -29,8 +29,6 @@ Un jet devient un Échec Critique lorsque les deux conditions suivantes sont ré
 - Le jet ne contient **aucune réussite**,  
 **ET**  
 - Le jet contient **au moins deux résultats de 1**.
-##### Espoir et Désespoir
-Lorsqu'un joueur effectue un test, il doit toujours le faire avec un dé d'une couleur différente. Si le résultat de ce dé est 6, le joueur gagne 1 **Espoir**, si le résultat de ce dé est 1, le MJ gagne 1 **Désespoir**.
 ## 2. Le Personnage
 #### Caractéristiques
 Chaque personnage possède 7 caractéristiques. Quatre sont des valeurs fixes qui dépendent de l'équipement et du niveau du joueur :
@@ -82,7 +80,7 @@ Lors de la création d'un personnage, le joueur peut lui définir jusqu'à 3 tra
 
 *Par exemple, Thierry crée son personnage, et pourrait décider que c'est un personnage qui défendra toujours les plus pauvres, qu'il vient d'une grande cité, et qu'il a toujours vécu dans la rue.*
 
-> Un joueur peut dépenser 1 **Espoir** pour gagner un bonus de +2d6 sur un test de compétence ou d'attaque si celui-ci va avec les expériences ou les valeurs du personnage.
+> Un joueur peut gagner un bonus de +2d6 sur un test de compétence ou d'attaque si celui-ci va avec les expériences ou les valeurs du personnage. *(Recharge de cette aptitude : à définir.)*
 ## 3. La Fabrication
 Dans Chasse & Pêche, un personnage peut fabriquer un objet à partir de matériaux trouvés ou récoltés durant l'aventure. Les recettes précises (quel objet, avec quels matériaux, pour quel effet) sont détaillées sur les pages dédiées à chaque type d'objet — cette section couvre uniquement la procédure et la résolution, communes à toutes.
 ##### Fabriquer un objet

@@ -8034,3 +8034,18 @@ feat, 20584600 test, 7ba86427 docs règles, ce journal).
   intermédiaires étaient l'auto-réparation habituelle : le setup
   modulo (5 → 3 peuples) décale le flux RNG, diag-out.txt change,
   le workflow le commite (192fd6e3) puis repasse au vert.
+
+
+## 2026-12-06 — JdR : suppression de la méta-monnaie Espoir/Désespoir
+
+- Arbitrage Thibaut : retrait de TOUT ce qui est lié à la méta-monnaie
+  Espoir/Désespoir du système JdR, comme préliminaire au travail de design
+  de nouvelles créatures et de rencontres (session en cours).
+- content/JdR/Règles/Règles.md : section « Espoir et Désespoir » supprimée
+  (dé de couleur, réserves d'Espoir/Désespoir) ; règle « Expériences et
+  Valeurs » conservée sans dépense d'Espoir, recharge à définir.
+- Vérifié sur v4 : plus AUCUNE occurrence d'Espoir/Désespoir comme monnaie
+  dans content/JdR (l'Aura de désespoir du Revenant = nom de capacité, laissé
+  tel quel ; Peur/Paniqué/phobies hors périmètre, inchangés).
+- Edit de contenu pur, aucun code touché : CI jeu rejouée, déploiement
+  Pages attendu sur le site.
