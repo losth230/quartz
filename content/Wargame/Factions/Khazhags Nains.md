@@ -143,7 +143,7 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 
 </div>
 
-| 🟦         | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
+| ⬜⬜        | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
 | ---------- | ------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ | ------ | ------ | -------- |
 | Haut-Roi   |         | **4+**                                                                               | **-**                                                                                   | **3+**                                                                          | **10**                                                                           | **8**  | **3**  | **7**  | Nain     |
 | Porteur    | **4**   | **4+**                                                                               | **-**                                                                                   | **-**                                                                           | **-**                                                                            |        |        |        |          |
@@ -156,6 +156,26 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 - Rancunier : le Haut-Roi bénéficie à la fois des rancunes de Vengeance et de Protection si vous les avez débloqués.
 - Faites-les payer ! (1) : désignez un modèle ami à 9’’ ou moins qui bénéficie à la fois des rancunes de Vengeance et de Protection pour le reste du tour.
 ---
+
+<div class="legendary">
+
+### Thornud — 68 pts
+
+</div>
+
+| ⬜🟥        | **Vit**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
+| ----------- | --------- | ------ | --------- | ------ | ------ | ------ | ------ | ------ | -------- |
+| Seigneur    | **4**     | **3+** | **-**     | **4+** | **8**  | **5**  | **3**  | **5**  | Nain     |
+| Porteurs    | **-**     | **5+** | **-**     | **-**  | **-**  | **-**  | **-**  | **-**  |          |
+| **Mêlée:** | 4d6 / 2d6 |        | **Tir:** | -      |        |        |        |        |          |
+
+*[[Wargame/_Visualisation/Règles spéciales/Egide|Egide (1)]], [[Wargame/_Visualisation/Règles spéciales/Embuscade|Embuscade (6)]].*
+##### Règles spéciales :
+- Renforcement : au prix d’une action courte, vous pouvez renforcer un modèle Nain ami à 6’’ ou moins avec l’une des améliorations suivantes :
+  - Arme fracassante : pour le reste du tour, le modèle ami gagne +1d6 en mêlée. Forge.
+  - Armure impénétrable : le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (2)]]. Forge.
+
+
 ### Seigneur nain sur bouclier — 44 pts
 
 | 🟥🟥        | **Vit**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
@@ -465,6 +485,18 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 - Canon des Titans : à la fin de chaque tour, vous pouvez désigner un modèle éligible pour une attaque de tir à 18’’ ou moins et résolvez une attaque de tir selon les règles suivantes : 4d6, [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (2)]].
 
 ---
+### Grande Enclume — 44 pts
+
+|           | **Vit**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
+| ----------- | --------- | ------ | --------- | ------ | ------ | ------ | ------ | ------ | -------- |
+| Enclume    | **4**     | **3+** | **-**     | **4+** | **8**  | **5**  | **3**  | **5**  | Terrain     |
+| **Mêlée:** | 4d6 / 2d6 |        | **Tir:** | -      |        |        |        |        |          |
+
+##### Règles spéciales :
+- Renforcement : au prix d’une action courte, vous pouvez renforcer un modèle Nain ami à 6’’ ou moins avec l’une des améliorations suivantes :
+  - Arme fracassante : pour le reste du tour, le modèle ami gagne +1d6 en mêlée. Forge.
+  - Armure impénétrable : le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (2)]]. Forge.
+ 
 ### Mine — 17 pts
 
 | 🟥         | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
