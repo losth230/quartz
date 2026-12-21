@@ -98,7 +98,11 @@ Les modèles de cette caste bénéficient d'un bonus de +3 au Moral et relancent
 #### Niveau 3
 - **Expérience finale (long, 18+, projectile) :** Déclenchez la règle [[Wargame/_Visualisation/Règles spéciales/Régénération|Régénération]] de tous vos modèles.
 
+<div class="legendary">
+
 ### Kaoss l'Incarné 
+
+</div>
 
 |  | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -126,8 +130,6 @@ Les modèles de cette caste bénéficient d'un bonus de +3 au Moral et relancent
   - Asthénie : Désignez deux modèles adverses, ils souffrent de -1 leurs jets de Mêlée et de Tir.
   - Effroi : Désignez deux modèles adverses, ils doivent immédiatement effectuer un test de Panique qui ne compte pas dans la limite de 1 test de Panique par tour.
   - Souffrance : Désignez deux modèles adverses, vos modèles ont un bonus de +1 pour toucher sur leurs attaques en mêlée les prenant pour cible.
----
-
 ---
 ## Mains de Kaoss
 ### Assassin des bas-fonds — 56 pts
