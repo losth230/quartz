@@ -207,12 +207,12 @@ Les modèles de cette caste bénéficient d'un bonus de +3 au Moral et relancent
 - Sacrifier le fou : si le Petit roi est réduit à 0 PV, il peut faire détonner son Fou piégé. Il s’agit d’une attaque à distance contre une ennemi situé à 3’’ ou moins selon les règles suivantes : 6d6, [[Wargame/_Visualisation/Règles spéciales/Attaques Empoisonnées|Attaques Empoisonnées]], [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (3)]]. Une fois cette attaque résolue, placez le Petit roi sans son fou à 6’’ ou moins. Le Petit roi ainsi redéployé possède 1 seul PV et cette règle ne peut plus se déclencher.
 ---
 
-### Meneur — 34 pts
+### Meneur — 28 pts
 
 |            | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
 | ---------- | ------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ | ------ | ------ | -------- |
-| Meneur     | **5**   | **4+**                                                                               | **-**                                                                                   | **4+**                                                                          | **7**                                                                            | **4**  | **2**  | **3**  | Rat      |
-| **Mêlée:** | 4d6     |                                                                                      | **Tir:**                                                                                | -                                                                               |                                                                                  |        |        |        |          |
+| Meneur     | **5**   | **4+**                                                                               | **-**                                                                                   | **5+**                                                                          | **7**                                                                            | **3**  | **2**  | **3**  | Rat      |
+| **Mêlée:** | 3d6     |                                                                                      | **Tir:**                                                                                | -                                                                               |                                                                                  |        |        |        |          |
 
 *[[Wargame/_Visualisation/Règles spéciales/Maitre-Lame|Maitre-Lame]].*
 ##### Règles spéciales :
@@ -258,7 +258,8 @@ Les modèles de cette caste bénéficient d'un bonus de +3 au Moral et relancent
 
 *[[Wargame/_Visualisation/Règles spéciales/Anti-Infanterie|Anti-Infanterie]], [[Wargame/_Visualisation/Règles spéciales/Force Dévastatrice|Force Dévastatrice (1)]].*
 ##### Règles spéciales :
-- Nuées sans fin : Si Saxon intègre un modèle de type Vermine, celui-ci bénéficie de [[Wargame/_Visualisation/Règles spéciales/Régénération|Régénération (+N)]] où N correspond au tour en cours.
+- Appel au clan (1-2) : choisissez 1 à 2 modèles amis (en fonction du nombre de scories dépensées) pour déclencher leur règle [[Wargame/_Visualisation/Règles spéciales/Régénération|Régénération]]
+- Nuées sans fin : Si Saxon est votre général, la limite de renforcement de votre bande à chaque tour est augmentée de 2.
 ___
 
 ### Technomage — 15 pts
@@ -399,7 +400,7 @@ ___
 
 |  | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mutation | **5** | **4+** | **-** | **4+** | **7** | **4** | **4** | **4** | Rat |
+| Abomination | **5** | **4+** | **-** | **4+** | **7** | **4** | **4** | **4** | Rat |
 | **Mêlée:** | 5d6 |  | **Tir:** | - |  |  |  |  |  |
 
 *[[Wargame/_Visualisation/Règles spéciales/Force Dévastatrice|Force Dévastatrice (1)]].*
@@ -407,7 +408,7 @@ ___
 - Faux rotatives (+6 pts) : confère [[Wargame/_Visualisation/Règles spéciales/Force Dévastatrice|Force Dévastatrice (+1)]].
 - Poings épineux (+2 pts) : confère +1d6 en mêlée.
 ##### Règles spéciales :
-- Générateur à scories : les modèles de type Vermine à 6" ou moins bénéficient de [[Wargame/_Visualisation/Règles spéciales/Régénération|Régénération(+1]].
+- Tas de chair : Si l'abomination a rejoint un modèle de Classe Esclave, à la fin de chaque tour, celui-ci déclenche sa [[Wargame/_Visualisation/Règles spéciales/Régénération|Régénération]], même si celà va à l'encontre des limites de renfort.
 ---
 
 ### Bélier Pestilentiel — 58 pts
@@ -459,7 +460,7 @@ ___
 ##### Règles spéciales :
 - Vent strident : le vent s’engouffrant dans la coche hurle, réduisant de 1 le moral des modèles ennemis à 12’’ ou moins.
 - Bouclier de scories (1) : pour le reste du tour, la cloche et tout modèle qu’elle a rejoint peuvent relancer leurs jets d’armure ayant obtenu 1.
-- Rallier le gong : la limite de Régénération de votre bande est augmentée de 2 (12 au tour 1, 10 au tour 2, etc...)
+- Rallier le gong : la limite de renforts de votre bande à chaque tour.
 - Cloche de protection : une fois par partie, vous pouvez annuler le lancement d’un sort à 24’’ ou moins.
 ---
 
