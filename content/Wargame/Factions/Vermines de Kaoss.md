@@ -97,6 +97,37 @@ Les modèles de cette caste bénéficient d'un bonus de +3 au Moral et relancent
 - **Rayon empoisonné (court, 10+, projectile) :** Portée 12’’, 6d6, [[Wargame/_Visualisation/Règles spéciales/Attaques Empoisonnées|Attaques Empoisonnées]], [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]].
 #### Niveau 3
 - **Expérience finale (long, 18+, projectile) :** Déclenchez la règle [[Wargame/_Visualisation/Règles spéciales/Régénération|Régénération]] de tous vos modèles.
+
+### Kaoss l'Incarné 
+
+|  | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Précaire | **5** | **5+** | **4+** | **5+** | **8** | **3** | **6** | **5** | Rat |
+| Instable | **5** | **5+** | **4+** | **5+** | **8** | **6** | **6** | **6** | Rat |
+| Inégale | **5** | **4+** | **4+** | **5+** | **9** | **8** | **6** | **8** | Rat |
+| Solide | **5** | **4+** | **3+** | **5+** | **9** | **10** | **6** | **10** | Rat |
+| Inébranlable | **5** | **6+** | **3+** | **5+** | **10** | **12** | **6** | **12** | Rat |
+| **Mêlée:** | 5d6 |  | **Tir:** | - |  |  |  |  |  |
+
+##### Magie :
+- Kaoss l'Incarné est un lanceur de sorts de niveau 5. Il connait tous les sorts du Domaine des Egouts, la portée de ses sorts est identique à la portée de Fléau Pandémique.
+- Mage de bataille : Kaoss l'Incarné peut lancer des sorts même s'il est engagé en mêlée.
+##### Règles spéciales :
+- Servir le Grand Kaoss : Kaoss l'incarné ne peut être ajouté à une bande en dépensant des points. A la place, lors de l'activation d'un modèle de Caste "Main de Kaoss", celui-ci peut désigner un modèle de Caste "Esclave" compter sa masse puis le retirer du jeu comme perte. En fonction de la masse dépensée, regardez la qualité de l'incarnation de Kaoss :
+  - Incarnation précaire (6) : Fléau Pandémique a une portée de 12''.
+  - Incarnation instable (12) : Fléau Pandémique a une portée de 15''.
+  - Incarnation inégale (16) : Fléau Pandémique a une portée de 20''.
+  - Incarnation solide (20) : Fléau Pandémique a une portée de 28''.
+  - Incarnation inébranlable (24) : Fléau Pandémique agit comme une météo, ses effets bénéfiques n'affectent que vos modèles et ses effets néfastes n'affectent que les modèles adverses. Vous pouvez choisir 2 effets au lieu d'un au début de chaque tour ou appliquer deux fois le même effet.
+- Fléau Pandémique : au début de chaque tour, choisissez un effet à appliquer via le Bâton du Fléau.
+  - Pestilence : Désignez  deux modèles et marquez-les *empoisonné*.
+  - Mort : Tous les modèles adverses à portée *empoisonnés* subissent 2 dégâts bruts.
+  - Noirceur : Tous les modèles amis à portée bénéficient de *[[Wargame/_Visualisation/Règles spéciales/Furtif|Furtif]]*.
+  - Asthénie : Désignez deux modèles adverses, ils souffrent de -1 leurs jets de Mêlée et de Tir.
+  - Effroi : Désignez deux modèles adverses, ils doivent immédiatement effectuer un test de Panique qui ne compte pas dans la limite de 1 test de Panique par tour.
+  - Souffrance : Désignez deux modèles adverses, vos modèles ont un bonus de +1 pour toucher sur leurs attaques en mêlée les prenant pour cible.
+---
+
 ---
 ## Mains de Kaoss
 ### Assassin des bas-fonds — 56 pts
@@ -484,17 +515,6 @@ ___
 - Techno-canon : Portée (C : 15’’, L : 24’’), [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]], [[Wargame/_Visualisation/Règles spéciales/Tir Long|Tir Long]].
 ##### Règles spéciales :
 - Surcharge de scories (1-3) : renforcement, lorsque le techno-canon effectue une attaque de tir, jetez 1 à 3 d6 pour déterminer le nombre de tir que le canon va effectuer. Cependant, si au moins un résultat de 6 est obtenu pour déterminer le nombre de tirs, le canon s’enraille et ne peut pas tirer.
----
-### Tunnel — 24 pts
-
-|  | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tunnel | **-** | **-** | **-** | **-** | **-** | **-** | **-** | **-** | Terrain |
-| **Mêlée:** | - |  | **Tir:** | - |  |  |  |  |  |
-
-[[Wargame/_Visualisation/Règles spéciales/Eclaireur|Eclaireur]]
-##### Règles spéciales :
-- Arrivée surprise : au lieu de déployer vos modèles en avant-garde, vous pouvez les mettre de côté. A la place d’une activation normale, vous pouvez décider d’en déployer un entièrement à 6’’ ou moins d’un Tunnel. Marquez-le ensuite activé (vous pouvez le fatiguer avant de le marquer activée). Si le modèle apparait engagé en mêlée avec un modèle ennemi, il s’agit d’une charge.
 ---
 
 
