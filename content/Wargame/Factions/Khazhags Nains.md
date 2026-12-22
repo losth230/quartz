@@ -5,8 +5,6 @@
 #### Être de Pierre :
 Lorsqu’un modèle Nain est affecté par un sort (ami, allié ou ennemi), jetez un dé, sur 5+ le sort n’a aucun effet.
 Vous ne pouvez cependant pas lancer de sorts : la magie c’est pour les faibles (ou ces connards d’elfes).
-#### Forge :
-Lorsqu’un modèle Nain Forge, désignez un modèle Artéfact à 12’’ ou moins et ajoutez-lui un marqueur Forge.
 
 ---
 
@@ -62,13 +60,15 @@ Les nains sont réputés pour leur ténacité légendaire, mais également pour 
 
 <center><h2>Runes Naines</h2></center>
 
-Lors de la création d’une armée Naines, vous pouvez runer vos modèles. Chaque modèle ne peut porter qu’une seule fois et chaque rune ne peut être allouée qu'une seule fois.
-- **Rune de vitesse (+2 pts/Ma) :** l’unité bénéficie de +2 Vit mais son armure est réduite de 1 (une valeur de 4+ devient donc 5+).
-- **Rune de vent (+4 pts, machine uniquement)** : la longue portée des tirs est augmentée de 3’’.
-- **Rune de précision (+2 pts/Ma)** : l’unité bénéficie d'un bonus de +1 à ses jets de touche sur ses attaques à distance mais sa portée de tir est réduite de 3’’.
-- **Rune de parfaite vigueur (+2 pts/Ma)** : si au début de tour l’unité est marquée fatiguée, retirez sa fatigue. L’unité souffre d’un malus de -1 Vit.
-- **Rune de rage (+1 pts/Ma)** : L’unité bénéficie d’un bonus de +1d6 en mêlée mais son armure est réduite de 1 (une valeur de 4+ devient donc 5+).
-- **Rune explosive (+5 pts, machine uniquement)** : si la machine est détruite, désignez un modèle ennemi à 3’’ ou moins qui subit 5d6 touches.
+Les Nains sont experts dans l'art de la rune. Lorsqu'un modèle Forge une rune, choisissez la rune qu'il forge dans la liste ci-dessous. L'effet perdure jusqu'à la fin de la partie.
+- **Rune de vitesse :** le modèle bénéficie de +2 Vit mais son armure est réduite de 1 (une valeur de 4+ devient donc 5+).
+- **Rune de vent :** la longue portée des tirs du modèle est augmentée de 3’’ mais sa vitesse est réduite de 1''.
+- **Rune de précision :** le modèle bénéficie d'un bonus de +1 à ses jets de touche sur ses attaques à distance mais sa portée de tir est réduite de 3’’.
+- **Rune de parfaite vigueur :** si au début de tour le modèle est marquée fatiguée, retirez sa fatigue. L’unité souffre d’un malus de -1 Vit.
+- **Rune de rage :** Le modèle bénéficie d’un bonus de +1d6 en mêlée mais son moral est réduite de 1 (une valeur de 9+ devient donc 8+).
+- **Rune explosive (machine uniquement) :** si la machine est détruite, désignez un modèle ennemi à 3’’ ou moins qui subit 5d6 touches.
+- **Rune fracassante :** pour le reste du tour, le modèle ami gagne +1d6 en mêlée.
+- **Rune impénétrable :** le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (1)]].
 ---
 
 <center><h2>Bannières</h2></center>
@@ -171,10 +171,7 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 
 *[[Wargame/_Visualisation/Règles spéciales/Egide|Egide (1)]], [[Wargame/_Visualisation/Règles spéciales/Embuscade|Embuscade (6)]].*
 ##### Règles spéciales :
-- Renforcement : au prix d’une action courte, vous pouvez renforcer un modèle Nain ami à 6’’ ou moins avec l’une des améliorations suivantes :
-  - Arme fracassante : pour le reste du tour, le modèle ami gagne +1d6 en mêlée. Forge.
-  - Armure impénétrable : le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (2)]]. Forge.
-
+- Forge : au prix d'une action courte, forgez un modèle ami à 6'' ou moins.
 
 ### Seigneur nain sur bouclier — 44 pts
 
@@ -209,11 +206,12 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 | Prospecteur | **4**   | **4+** | **3+**    | **4+** | **8**  | **3**  | **2**  | **4**  | Nain     |
 | **Mêlée:** | 2d6     |        | **Tir:** | 4d6    |        |        |        |        |          |
 
+*[[Wargame/_Visualisation/Règles spéciales/Eclaireur|Eclaireur]], [[Wargame/_Visualisation/Règles spéciales/Tireur d'Elite|Tireur d'élite]]*
 ##### Équipement :
-- Pistolet lourd : Portée (C : 9’’, L : 15’’), [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]].
-- Dynamite à percussions : action courte, utilisable une seule fois par partie, cette unité effectue une attaque à distance selon les règles suivantes : Portée 9’’, 5d6, [[Wargame/_Visualisation/Règles spéciales/Anti-Infanterie|Anti-Infanterie]], [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]].
+- Fusil lourd : Portée (C : 12’’, L : 18’’), [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]], [[Wargame/_Visualisation/Règles spéciales/Tir Long|Tir Long]].
+- Dynamite à percussions : action courte, utilisable une seule fois par partie, cette unité effectue une attaque à distance selon les règles suivantes : Portée 9’’, 4d6, [[Wargame/_Visualisation/Règles spéciales/Anti-Infanterie|Anti-Infanterie]], [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]].
 ##### Règles spéciales :
-- Excavation des ruines : à la fin de chaque tour, Forge.
+- Trouvaille ! : Lorsqu'un modèle ami à 12'' ou moins Forge, le Prospecteur peut effectuer une attaque de tir sans dépenser d'action.
 ---
 
 <div class="legendary">
@@ -403,20 +401,7 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 - Bombardement massif : des bombes peuvent être lâchées sur un modèle survolée par l'Autobombardier au cours d’un mouvement avec la règle suivante : 5d6, [[Wargame/_Visualisation/Règles spéciales/Anti-Infanterie|Anti-Infanterie]], [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]].
 - Surcharge moteur (1) : cette unité gagne +2 Vitesse pour ce tour.
 ---
-### Armurier — 22 pts
 
-| 🟥 | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Armurier | **4** | **5+** | **4+** | **4+** | **7** | **2** | **2** | **2** | Nain |
-| **Mêlée:** | 2d6 |  | **Tir:** | 3d6 |  |  |  |  |  |
-
-##### Équipement :
-- Pistolet lourd : Portée (C : 9’’, L : 15’’), [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (1)]].
-##### Règles spéciales :
-- Renforcement : au prix d’une action courte, vous pouvez renforcer un modèle Nain ami à 6’’ ou moins avec l’une des améliorations suivantes :
-  - Arme fracassante : pour le reste du tour, le modèle ami gagne +1d6 en mêlée. Forge.
-  - Armure impénétrable : le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (2)]]. Forge.
----
 ### Canon — 36 pts
 
 |  | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
@@ -468,6 +453,18 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 ##### Règles spéciales :
 - Puissance de la mine (1) : à utiliser lorsqu’un modèle à 9’’ ou moins effectue une attaque en mêlée ou à distance pour lui conférer [[Wargame/_Visualisation/Règles spéciales/Force Dévastatrice|Force Dévastatrice (+1)]] ou [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (+1)]].
 - Puissance de la mine : les modèles amis de type Mine à 6’’ ou moins bénéficient de +1 Vit et +1 Moral, non cumulable.
+---
+### Runiste — 22 pts
+
+| 🟥 | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Armurier | **4** | **4+** | **4+** | **-** | **7** | **2** | **2** | **2** | Nain |
+| **Mêlée:** | 3d6 |  | **Tir:** | - |  |  |  |  |  |
+
+##### Équipement :
+- Marteau forgeur de rune : une fois par partie, ce modèle peut annuler un sort lancé à 24'' ou moins
+##### Règles spéciales :
+- Forge : au prix d'une action courte, forgez un modèle ami à 6'' ou moins.
 ---
 ## Modèles Spéciaux
 
