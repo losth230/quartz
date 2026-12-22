@@ -66,9 +66,8 @@ Les Nains sont experts dans l'art de la rune. Lorsqu'un modèle Forge une rune, 
 - **Rune de précision :** le modèle bénéficie d'un bonus de +1 à ses jets de touche sur ses attaques à distance mais sa portée de tir est réduite de 3’’.
 - **Rune de parfaite vigueur :** si au début de tour le modèle est marquée fatiguée, retirez sa fatigue. L’unité souffre d’un malus de -1 Vit.
 - **Rune de rage :** Le modèle bénéficie d’un bonus de +1d6 en mêlée mais son moral est réduite de 1 (une valeur de 9+ devient donc 8+).
-- **Rune explosive (machine uniquement) :** si la machine est détruite, désignez un modèle ennemi à 3’’ ou moins qui subit 5d6 touches.
-- **Rune fracassante :** pour le reste du tour, le modèle ami gagne +1d6 en mêlée.
-- **Rune impénétrable :** le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (1)]].
+- **Rune explosive (machine uniquement) :** si la machine est détruite, désignez un modèle ennemi à 3’’ ou moins qui subit 4 touches.
+- **Rune impénétrable :** au début de chaque tour, le modèle gagne 1 [[Wargame/_Visualisation/Règles spéciales/Egide|Egide]].
 ---
 
 <center><h2>Bannières</h2></center>
