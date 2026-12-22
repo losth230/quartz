@@ -480,12 +480,12 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 - Résonnance des runes : lorsqu'un modèle allié est Forgé à 9'' ou moins, il reçoit [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (1)]].
 
 ---
-### Grande Enclume — 44 pts
+### Grande Enclume — 27 pts
 
 |           | **Vit**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]**   | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
 | ----------- | --------- | ------ | --------- | ------ | ------ | ------ | ------ | ------ | -------- |
-| Enclume    | **4**     | **3+** | **-**     | **4+** | **8**  | **5**  | **3**  | **5**  | Terrain     |
-| **Mêlée:** | 4d6 / 2d6 |        | **Tir:** | -      |        |        |        |        |          |
+| Enclume    | **-**     | **-** | **-**     | **3+** | **8**  | **6**  | **2**  | **5**  | Terrain     |
+| **Mêlée:** | - |        | **Tir:** | -      |        |        |        |        |          |
 
 ##### Règles spéciales :
 - Grande Enclume : au début de chaque tour, Forgez un modèle ami à 15'' ou moins.
