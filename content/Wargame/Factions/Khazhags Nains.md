@@ -462,9 +462,9 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 | **Mêlée:** | 3d6 |  | **Tir:** | - |  |  |  |  |  |
 
 ##### Équipement :
-- Marteau forgeur de rune : une fois par partie, ce modèle peut annuler un sort lancé à 24'' ou moins
+- Marteau forgeur de rune : une fois par partie, ce modèle peut annuler un sort lancé à 24'' ou moins, s'il le fait, il inflige des dégâts bruts en mêlée pour le reste du tour.
 ##### Règles spéciales :
-- Forge : au prix d'une action courte, forgez un modèle ami à 6'' ou moins.
+- Forge : au prix d'une action courte, Forgez un modèle ami à 6'' ou moins.
 ---
 ## Modèles Spéciaux
 
@@ -473,13 +473,12 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 
 |  | **Vit** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque en mêlée\|Me]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer une attaque à distance\|Tir]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un jet d'armure\|Ar]]** | **[[Wargame/_Visualisation/Règles de bataille/Effectuer un test de moral\|Mo]]** | **PV** | **Ta** | **Ma** | **Type** |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Avatar | **5** | **4+** | **4+** | **3+** | **6+** | **8** | **5** | **6** | Machine |
-| **Mêlée:** | 8d6 |  | **Tir:** | - |  |  |  |  |  |
+| Avatar | **5** | **4+** | **4+** | **3+** | **6+** | **6** | **5** | **6** | Machine |
+| **Mêlée:** | 6d6 |  | **Tir:** | - |  |  |  |  |  |
 
-*[[Wargame/_Visualisation/Règles spéciales/Eclaireur|Eclaireur]], [[Wargame/_Visualisation/Règles spéciales/Force Dévastatrice|Force Dévastatrice (2)]].*
+*[[Wargame/_Visualisation/Règles spéciales/Force Dévastatrice|Force Dévastatrice (1)]].*
 ##### Règles spéciales :
-- Avatar enfoui : l’avatar n’est pas jouable tant qu’il n’a pas été forgé trois fois.
-- Canon des Titans : à la fin de chaque tour, vous pouvez désigner un modèle éligible pour une attaque de tir à 18’’ ou moins et résolvez une attaque de tir selon les règles suivantes : 4d6, [[Wargame/_Visualisation/Règles spéciales/Perforant|Perforant (2)]].
+- Résonnance des runes : lorsqu'un modèle allié est Forgé à 9'' ou moins, il reçoit [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (1)]].
 
 ---
 ### Grande Enclume — 44 pts
@@ -490,9 +489,7 @@ Les nains se réunissent autour des grandes bannières de leurs Khazhags, n'impo
 | **Mêlée:** | 4d6 / 2d6 |        | **Tir:** | -      |        |        |        |        |          |
 
 ##### Règles spéciales :
-- Renforcement : au prix d’une action courte, vous pouvez renforcer un modèle Nain ami à 6’’ ou moins avec l’une des améliorations suivantes :
-  - Arme fracassante : pour le reste du tour, le modèle ami gagne +1d6 en mêlée. Forge.
-  - Armure impénétrable : le modèle ami gagne [[Wargame/_Visualisation/Règles spéciales/Egide|Egide (2)]]. Forge.
+- Grande Enclume : au début de chaque tour, Forgez un modèle ami à 15'' ou moins.
  
 ### Mine — 17 pts
 
