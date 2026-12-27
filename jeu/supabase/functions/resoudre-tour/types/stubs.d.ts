@@ -18,12 +18,11 @@
 //  échoue en CI (jsr 2.118.0 vs node_modules du package-lock).
 // ══════════════════════════════════════════════════════════════════════
 
-/** Globals Deno utilisés par le handler (serve, env). Le stub de
- *  `env.get` retourne `string` (en production, l'absence d'une
- *  variable d'environnement échouerait de toute façon au createClient). */
+/** Globals Deno utilisés par le handler (serve, env). Une variable absente
+ *  retourne undefined : le handler doit la refuser avant createClient. */
 declare const Deno: {
   serve(handler: (request: Request) => Response | Promise<Response>): void
-  env: { get(key: string): string }
+  env: { get(key: string): string | undefined }
 }
 
 /** Client supabase factice : les chaînes fluides sont typées `any` —
@@ -43,9 +42,15 @@ declare module '*_engine.mjs' {
   export function runTurn(state: any): any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   export function fusionnerSections(ref: any, sections: any): any
-  export function rejouerEvenementsPartages(draft: any, evenements: any): void
+  export function rejouerEvenementsPartages(draft: any, evenements: any): string[]
   export function migrerEtat(state: any): string[]
   export function appliquerConfigMondiale(draft: any, cfg: any): void
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   export function etatReseau(state: any): any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  export function elargirEtat(state: any): any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  export function normaliserEtat(state: any): any
+  export function canonicaliserJson<T>(valeur: T): T
+  export function jsonCanonique(valeur: unknown): string
 }

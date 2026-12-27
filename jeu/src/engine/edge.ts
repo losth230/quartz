@@ -5,9 +5,10 @@
 //  minimal. Consommateurs du bundle _engine.mjs :
 //    · supabase/functions/resoudre-tour/index.ts — runTurn,
 //      fusionnerSections, rejouerEvenementsPartages, migrerEtat,
-//      appliquerConfigMondiale, etatReseau ;
-//    · scripts/test-function.mjs — runTurn, normaliserEtat,
-//      etatReseau.
+//      appliquerConfigMondiale, etatReseau, elargirEtat,
+//      canonicaliserJson, jsonCanonique ;
+//    · scripts/test-function.mjs — vérifie tous ces exports avant de
+//      tester runTurn, normaliserEtat, etatReseau et le format compact.
 //  Toute évolution du handler passe par UNE ligne ici (le reste
 //  du moteur n'est JAMAIS embarqué — le graphe suit les imports).
 // ════════════════════════════════════════════════════════════════════
@@ -16,3 +17,5 @@ export { runTurn } from './tour'
 export { normaliserEtat } from './villes'
 export { fusionnerSections, rejouerEvenementsPartages, appliquerConfigMondiale, etatReseau } from './fusion'
 export { migrerEtat } from './migrations'
+export { compacterEtat, elargirEtat } from './compact'
+export { canonicaliserJson, jsonCanonique } from '../supabase/jsonStrict'

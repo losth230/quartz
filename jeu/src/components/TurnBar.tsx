@@ -1,21 +1,24 @@
-// ══════════════════════════════════════════════════════════════════════
-//  Barre de jeu : tour, saison, sauvegarde, actions de partie
-// ══════════════════════════════════════════════════════════════════════
+// Barre de jeu : tour, saison, sauvegarde, erreurs et actions de partie.
 
 import { useRef } from 'react'
 import { useGame } from '../state/store'
 import { Button } from './ui'
 
 export function TurnBar() {
-  const { state, mode, salon, saving, conflit, saveLocaleEchec, calculTour, nextTurn, exportState, importState, reset, barriere, forceNextTurn, monNumero } = useGame()
+  const {
+    state, mode, salon, saving, conflit, saveLocaleEchec, calculTour,
+    nextTurn, exportState, importState, reset, barriere, forceNextTurn,
+    monNumero, erreurMultijoueur, reessayerMultijoueur,
+  } = useGame()
   const fileRef = useRef<HTMLInputElement>(null)
-  // (RETRAIT 2026-10-19, brûlage audit R5) : la bascule de protocole
-  //  v1/v2 (state « proto2 » + toggleProto2) a été retirée — le
-  //  protocole v2 est l'unique flux, plus de mélange possible.
 
   if (!state || !Array.isArray(state.players)) return null
 
   const annee = 1 + (state.turn - 1) * 2
+  const attendus = barriere.attendus.length
+    ? barriere.attendus
+    : state.players.map((p) => p.n)
+  const joueursAttendus = state.players.filter((p) => attendus.includes(p.n))
 
   const download = () => {
     const blob = new Blob([exportState()], { type: 'application/json' })
@@ -35,56 +38,53 @@ export function TurnBar() {
         <span className="badge badge-info">
           {mode === 'supabase' ? `Multijoueur${salon ? ` · salon « ${salon} »` : ''}` : 'Local'}
         </span>
-        {/* SIÈGE (retour Thibaut 2026-11-14 « ajoute un petit symbole
-            avec le numéro du joueur en haut pour pas que les joueurs se
-            perdent » — incident du salon bloqué à 1/2 : deux
-            navigateurs sur le MÊME siège s'écrasent mutuellement leur
-            fin de tour — l'upsert cp_events remplace la section du
-            siège, la barrière ne voit jamais 2/2 et le tour ne se
-            résout jamais. Le badge rend le siège VISIBLE en
-            permanence ; le bandeau d'attente marque « (vous) ». */}
         {mode === 'supabase' && (
-          <span
-            className="badge badge-info"
-            title="Votre siège dans ce salon. Chacun choisit le sien à l'écran de connexion (« Mon n° de joueur ») — deux navigateurs sur le même siège s'écrasent leur fin de tour et bloquent la barrière."
-          >
+          <span className="badge badge-info" title="Siège verrouillé depuis la jointure de ce salon">
             👤 Vous êtes Joueur {monNumero}
           </span>
         )}
-        {saving && <span className="muted">sauvegarde…</span>}
+        {saving && <span className="muted">sauvegarde / synchronisation…</span>}
       </div>
-      {/* F4 (audit 2026-10-27) : runTurn local en cours — le calcul
-          figure jusqu'à 3 s à 16 000 habitants, le bandeau s'affiche
-          AVANT le travail bloquant (yield au navigateur). */}
-      {calculTour && (
-        <div className="banner-info">⏳ Calcul du tour en cours…</div>
-      )}
+
+      {calculTour && <div className="banner-info">⏳ Calcul du tour en cours…</div>}
       {conflit && (
         <div className="banner-warn">
-          ⚠ Une modification d'un autre joueur est arrivée pendant votre édition — l'état a été rechargé.
+          ⚠ Conflit ou référence distante adoptée : lisez le message multijoueur et exportez une copie si nécessaire.
         </div>
       )}
-      {/* R3 (audit 2026-10-19, arbitrage Thibaut « bandeau d'alerte ») :
-          la sauvegarde locale a échoué (quota navigateur) — la partie
-          ne vit plus qu'en mémoire : on propose l'export JSON de secours. */}
+      {erreurMultijoueur && (
+        <div className="banner-warn">
+          ⚠ {erreurMultijoueur}{' '}
+          {mode === 'supabase' && salon && (
+            <Button
+              onClick={() => { void reessayerMultijoueur() }}
+              disabled={saving || calculTour}
+              title="Renvoie uniquement l'outbox ou relance la résolution stricte après relecture"
+            >
+              ↻ Réessayer
+            </Button>
+          )}
+        </div>
+      )}
       {saveLocaleEchec && (
         <div className="banner-warn">
-          ⚠ Sauvegarde locale impossible (quota du navigateur dépassé) — un rechargement de la page perdrait le tour en cours.{' '}
+          ⚠ Sauvegarde locale impossible (quota ou stockage indisponible) — un rechargement peut perdre le tour en cours.{' '}
           <Button onClick={download} title="Exporter la partie en JSON (copie de secours)">⬇ Exporter maintenant</Button>
         </div>
       )}
+
       <div className="turnbar-actions">
         {mode === 'supabase' && barriere.prets.size > 0 && (
           <div className="banner-info" style={{ padding: '4px 12px' }}>
-            ⏳ Fin de tour : {barriere.prets.size}/{state.players.length} joueur(s) prêt(s)
-            {' '}· {state.players.map((q) => `${barriere.prets.has(q.n) ? '✅' : '⏳'} J${q.n}${q.n === monNumero ? ' (vous)' : ''}`).join(' ')}
-            {barriere.monTourPousse && ' — en attente des autres joueurs…'}
+            ⏳ Fin de tour : {barriere.prets.size}/{attendus.length} siège(s) prêt(s)
+            {' '}· {joueursAttendus.map((q) => `${barriere.prets.has(q.n) ? '✅' : '⏳'} J${q.n}${q.n === monNumero ? ' (vous)' : ''}`).join(' ')}
+            {barriere.monTourPousse && ' — mutations verrouillées jusqu’à la résolution…'}
           </div>
         )}
         <Button
           tone="primary"
           onClick={nextTurn}
-          disabled={calculTour || (mode === 'supabase' && barriere.monTourPousse)}
+          disabled={calculTour || saving || (mode === 'supabase' && barriere.monTourPousse)}
         >
           {calculTour
             ? '⏳ Calcul…'
@@ -94,23 +94,29 @@ export function TurnBar() {
         </Button>
         {mode === 'supabase' && barriere.monTourPousse && (
           <Button
-            title="Forcer le passage du tour (test solo / joueur absent) — vos actions locales sont appliquées et publiées"
-            onClick={() => { if (window.confirm('Forcer le passage du tour ? La barrière sera ignorée : vos actions locales sont appliquées et publiées (les autres joueurs perdent leurs actions non poussées de ce tour).')) { forceNextTurn() } }}
+            title="Relance la même résolution stricte : les sièges absents ne sont jamais ignorés"
+            disabled={calculTour || saving}
+            onClick={() => {
+              if (window.confirm('Relancer la résolution stricte ? Tous les sièges de la référence doivent avoir une section valide ; « Forcer » ne contourne pas la barrière.')) forceNextTurn()
+            }}
           >
-            ⏭ Forcer
+            ⏭ Forcer / relancer
           </Button>
         )}
-        {/* (RETRAIT 2026-10-19, brûlage audit R5) : bouton de bascule
-            de protocole v1/v2 retiré — v2 est l'unique flux. */}
         <Button onClick={download} title="Exporter la partie en JSON">⬇ Export</Button>
-        <Button onClick={() => fileRef.current?.click()} title="Importer une partie JSON">⬆ Import</Button>
-        {/* M3 (audit 2026-10-19) : confirmation AVANT l'effacement — les
-            actions destructrices voisines (Forcer, Import) confirment
-            toutes ; le ✕ détruit la partie locale sans appel. */}
+        <Button
+          onClick={() => fileRef.current?.click()}
+          disabled={mode === 'supabase'}
+          title={mode === 'supabase' ? 'Import global interdit dans un salon' : 'Importer une partie JSON'}
+        >
+          ⬆ Import
+        </Button>
         <Button
           tone="danger"
-          title="Effacer la sauvegarde locale"
-          onClick={() => { if (window.confirm('Effacer la sauvegarde locale ? La partie locale sera perdue (le salon distant reste rejoignable).')) reset() }}
+          title="Effacer la sauvegarde locale et, après confirmation, toutes les files d’envoi de ce navigateur ; les salons distants ne sont pas supprimés"
+          onClick={() => {
+            if (window.confirm('Effacer la sauvegarde locale et TOUTES les files d’envoi locales de ce navigateur, y compris celles des autres salons ? Les salons distants restent intacts et rejoignables.')) reset()
+          }}
         >
           ✕
         </Button>

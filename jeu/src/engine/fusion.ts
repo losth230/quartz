@@ -35,7 +35,7 @@
 
 import type { Character, GameState, RouteCommerce, CiteLibre, LogEntry } from './types'
 import type { GameConfig } from '../config/defaultConfig'
-import { rejouerTransfertVille } from './villes'
+import { rejouerTransfertVille, normaliserEtat } from './villes'
 import { rejouerTransfertPop, type CleDetenteur } from './shared'
 
 /** Section d'un joueur pour la barrière de fin de tour (cf. supabase/client.ts).
@@ -98,16 +98,19 @@ export function fusionnerSections(
   ref: GameState,
   sections: Record<string, SectionJoueurFusion>,
 ): GameState {
-  const popClone = structuredClone(ref.population)
-  const draft: GameState = {
-    ...structuredClone({ ...ref, population: {}, config: undefined }),
-    population: popClone,
-    config: ref.config,
-  } as GameState
+  if (!Number.isInteger(ref.turn) || ref.turn < 1) {
+    throw new Error('fusionnerSections : tour de référence invalide')
+  }
+  // Une SEULE copie de l'état, config réattachée par référence. La
+  // normalisation a lieu MÊME si schema=4 : migrerEtat ne rejoue alors
+  // aucune migration et ne protège donc pas draft.log ou les autres listes.
+  const draft = structuredClone({ ...ref, config: undefined }) as GameState
+  draft.config = ref.config
+  normaliserEtat(draft)
 
   const newLogs: unknown[] = []
   const conflits: LogEntry[] = []
-  const refCiteParNom = new Map((ref.citesLibres ?? []).map((c) => [c.nom, JSON.stringify(c)]))
+  const refCiteParNom = new Map((draft.citesLibres ?? []).map((c) => [c.nom, JSON.stringify(c)]))
   const citeFusionnes = new Map((draft.citesLibres ?? []).map((c) => [c.nom, c]))
   const citeModifieePar = new Map<string, number[]>()
   const routesFusionnees: RouteCommerce[] = [...(draft.routesCommerce ?? [])]
@@ -218,16 +221,20 @@ export function fusionnerSections(
 
 /** Rejoue les ÉVÉNEMENTS PARTAGÉS du tour (transferts de villes…) sur un
  *  état déjà fusionné — à appeler APRÈS fusionnerSections, AVANT runTurn.
- *  Les types inconnus sont ignorés silencieusement (forward compat). */
+ *  Renvoie les erreurs de rejeu connues ; l'appelant strict DOIT les bloquer.
+ *  Les types inconnus restent ignorés pour compatibilité du helper historique,
+ *  mais les lectures réseau du protocole actuel les refusent en amont. */
 export function rejouerEvenementsPartages(
   draft: GameState,
   evenements: EvenementPartage[],
-): void {
+): string[] {
+  const erreurs: string[] = []
   for (const ev of evenements) {
+    let rejoue = true
     if (ev.type === 'transfert_ville') {
-      rejouerTransfertVille(draft, ev.payload as { ville: string; src: number; dst: number })
+      rejoue = rejouerTransfertVille(draft, ev.payload as { ville: string; src: number; dst: number })
     } else if (ev.type === 'transfert_pop') {
-      rejouerTransfertPop(draft, ev.payload as {
+      rejoue = rejouerTransfertPop(draft, ev.payload as {
         personnage: Character
         src: CleDetenteur
         dst: CleDetenteur
@@ -241,7 +248,12 @@ export function rejouerEvenementsPartages(
         texte: message,
       })
     }
+    // Les types inconnus restent ignorés dans ce helper historique pour
+    // préserver sa compatibilité ; les lectures réseau strictes les refusent
+    // AVANT d'appeler cette fonction. Un rejeu connu impossible est, lui, remonté.
+    if (!rejoue) erreurs.push(`Événement ${ev.type} de J${ev.joueur} impossible à rejouer`)
   }
+  return erreurs
 }
 
 /** CONFIG MONDIALE (règle 2026-10-19) : injecte la config mondiale dans
@@ -249,8 +261,8 @@ export function rejouerEvenementsPartages(
  *  EN FIN DE TOUR, comme tout le reste (sections, événements). Le créateur
  *  publie ses éditions dans la ligne '__config__' à tout moment ; elles
  *  prennent effet à la prochaine résolution du tour (Edge Function ou
- *  repli local — même chemin, ici). `null` = pas de config mondiale
- *  publiée : l'état garde sa config embarquée (comportement historique). */
+ *  repli local — même chemin). Les appels stricts exigent la config AVANT
+ *  cet helper ; `null` ne subsiste que pour les anciens appels historiques. */
 export function appliquerConfigMondiale(
   draft: GameState,
   cfg: GameConfig | null | undefined,

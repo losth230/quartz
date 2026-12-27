@@ -81,12 +81,15 @@ src/
 │                              rangPaysNiveau, capitaleDe — bonus RETIRÉS), regimes.ts,
 │                              (progresAuto.ts RETIRÉ le 2026-10-24 — système de progrès supprimé),
 │                              constructions.ts/batiments.ts/amenagements.ts (effets du référentiel),
-│                              fusion.ts (multijoueur par sections), migrations.ts (registre versionné),
-│                              victory.ts (Lauriers I à IV), validation.ts, types.ts
+│                              fusion.ts (multijoueur par sections), compact.ts (format compact partagé),
+│                              migrations.ts (registre versionné), victory.ts (Lauriers I à IV),
+│                              validation.ts, types.ts
 ├── rules/                   — couche lecture-seule « banque d'effets » au-dessus du moteur (refact en préparation)
 ├── state/                   — store.tsx (useGame, le SEUL état partagé), storage.ts (localStorage compacté),
+│                              fileEvenements.ts (outbox idempotente), resolutionLocale.ts (repli strict),
 │                              configPriorite.ts (config mondiale > embarquée > locale)
 ├── supabase/client.ts        — multijoueur : salon, sections par joueur, barrière de fin de tour,
+│                              operations.ts (lectures/CAS stricts), jsonStrict.ts, resolutionServeur.ts,
 │                              résolution serveur (Edge Function Deno `supabase/functions/resoudre-tour`)
 ├── components/              — une vue par onglet (Dashboard, PlayerView ~150 lignes = assemblage,
 │                              PopulationTable, RoyaumeView, CitesLibresView, ArmiesPanel,
@@ -95,29 +98,61 @@ src/
 │   └── pays/                 — cartes de la page « Pays », un fichier par carte
 ├── styles.css               — styles globaux (design sombre, cartes)
 └── engine/*.test.ts, rules/*.test.ts, state/*.test.ts, components/*.test.ts
-                             — tests natifs node:test (366) + tests de rendu (13 fichiers, 23 tests)
-                             (352 le 2026-11-12 après la vague « logements » + 2 migrations régimes/paysRangs
-                             + 2 correctif copie de routes + 1 correctif dogmes/tourisme Lunisme
-                             + 3 correctif transferts multijoueur (ville matérialisée au rejeu, dons
-                             'transfert_pop') + 1 correctif émissaires des constructions (Coeur
-                             Ancestral compté, renommage emissairesConstructionsJoueur) + 7 récap des
-                             évolutions de population par habitation (mouvements.test.ts) le 2026-11-12 ;
-                             à revérifier sur la sortie CI)
+                             — 516 tests natifs node:test verts dans la revue locale du 2026-12-27,
+                             hors components et stub local @supabase/supabase-js ; 13 fichiers React / 23 tests de rendu non exécutés
+                             localement (React absent). Les anciens compteurs historiques sont conservés
+                             dans docs/ia/journal-technique.md ; la CI reste la référence après push.
 ```
 
-## Multijoueur (protocole v2 UNIQUE — à ne pas casser)
+## Multijoueur (protocole v2 durci — à ne pas casser)
 
-Chaque joueur joue en LOCAL pendant le tour (zéro réseau par clic). Au « Fin de tour »,
-il pousse SA SECTION ; quand tous les joueurs attendus ont poussé, la résolution
-(fusion des sections + config + `runTurn`) se fait CÔTÉ SERVEUR (Edge Function), avec
-repli client documenté. Les mutations INTER-JOUEURS (ex. transfert de ville) sont des
-**événements partagés** rejoués APRÈS la fusion (`rejouerTransfertVille` — idempotent).
-La SEULE écriture réseau est la fin de tour : ne jamais réintroduire de sauvegarde
-automatique de l'état global (un client périmé écraserait le salon).
+Les mutations ordinaires restent locales. Les actions INTER-JOUEURS (dons et
+transferts de ville) passent par `state/fileEvenements.ts` : outbox persistée
+AVANT le commit local, `cle_client` idempotente, payload capturé, confirmation
+puis relecture anti-course avant retrait. Un échec reste visible et bloque les
+mutations/résolutions concernés ; il ne devient jamais un succès best-effort.
+Le reset explicite, après confirmation mentionnant TOUTES les files locales,
+purge aussi les outboxes des salons orphelins, sans toucher aux clés sans
+rapport ni aux salons distants ; une purge impossible affiche une erreur et
+empêche la poursuite du reset.
 
-Le protocole v1 (colonne `sections`, feature flag `cpe.proto2`) a été
-BRÛLÉ le 2026-10-19 (brûlage audit R5) : plus aucun mélange de
-protocoles possible dans un salon.
+Au « Fin de tour », toute l'outbox doit être confirmée AVANT la section. Les
+sièges attendus sont déduits de la référence, jamais du client. « Forcer »
+relance le même protocole strict : sections étrangères, dupliquées, malformées
+ou d'un autre tour et sièges manquants sont refusés. La résolution serveur puis
+le repli local exigent configuration, référence et événements valides. Seules
+les erreurs réseau/404/5xx après retry autorisent le repli ; les 400/401/403/409
+et les autres 4xx hors 404 sont définitifs, sans retry ni contournement local.
+
+Toute publication de référence est un CAS sur `tour_publie`, avec
+`draft.turn === tour + 1` et relecture exacte, côté client comme Edge Function.
+La file est relue après `runTurn` pour refuser un brouillon qui ignorerait une
+action arrivée pendant le calcul. Ne jamais réintroduire de sauvegarde automatique
+de l'état global ni de purge automatique de `cp_events`.
+
+Avant `runTurn`, la résolution distante re-vérifie la continuité de la référence
+relue : salon, tour, `tour_publie`, empreinte de l'état et métadonnées. Un tour
+plus récent retourne au store pour adoption ; une réécriture du même tour ou un
+retour en arrière bloque. Comparer `updated_at`/`updated_by` est volontairement
+conservateur : même une écriture metadata-only impose une nouvelle tentative.
+
+Lectures fail-closed : `null`, erreur HTTP, JSON ou forme malformée produit une
+erreur visible, jamais une liste vide ou une absence silencieuse. Le realtime
+est un signal suivi d'une lecture stricte. Pour préserver l'egress Supabase,
+le polling de secours lit uniquement `id,tour_publie,updated_at,updated_by` ;
+celui de barrière lit les en-têtes sans `payload` et ne relit le complet que
+sur changement. Ne jamais rétablir un polling de l'état ou des sections complètes.
+
+Création par INSERT strict : un code existant est signalé. Si la réponse est
+perdue, seul un existant strictement identique peut être rejoint. À la
+réintégration, le même tour conserve le local ; un local plus récent bloque ;
+un distant plus récent prime avec avertissement pour les actions non poussées.
+Une outbox orpheline ou non confirmée bloque toute adoption silencieuse.
+
+Le protocole v1 (colonne `sections`, feature flag `cpe.proto2`) est BRÛLÉ
+depuis le 2026-10-19 (audit R5). Déploiement obligatoire dans cet ordre :
+SQL manuel et sauvegarde → `node scripts/build-function.mjs` + tests du bundle,
+puis Edge Function avec `validation.ts` → client web. Ne pas inverser.
 
 ## Validation avant tout push
 
@@ -130,27 +165,20 @@ protocoles possible dans un salon.
    moteur : sans ce check, un identifiant non défini dans le handler part en
    production (incident 2026-10-19 : `cfgMondiale`, ReferenceError à chaque
    résolution serveur, déployé vert par tous les contrôles).
-3. `npm test` — tests natifs `node --test` (366 : fusion, migrations, régression 20 tours
-   avec invariants, config, registre, banque, mutateurs, métiers, commerce, santé,
-   bonheur, domiciles, statut social, santé/Guérisseur, dogmes de culture —
-   fondations + 12 dogmes définitifs, 20 tests dans dogmes.test.ts ; pèlerinage du pontife + registre ordre du tour, 12 tests dans pelerinage.test.ts + tour.test.ts ; vague tier 3 — 20 bâtiments, 7 tests dans tier3.test.ts ;
-   migration textes de référentiel — lois de régime réalignées + bonus paysRangs, 2 tests dans regimes.test.ts ;
-   correctif copie de routes — aménagement à emplacements seuls copiable + garde « ni flux ni emplacements », 2 tests dans commerce.test.ts ;
-   correctif dogmes/tourisme — lois d'habitant (Lunisme « Foi supérieure ») comptées dans tourismeCulture/joueurPontifeCulture, 1 test dans dogmes.test.ts ;
-   correctif transferts multijoueur — transfert de ville MATÉRIALISÉ au rejeu (payload ville + habitants) et dons 'transfert_pop' rejoués idempotents, 3 tests dans fusion.test.ts ;
-   correctif émissaires des constructions — le Coeur Ancestral (aménagement/merveille) est compté dans la réserve mobilisable, emissairesConstructionsJoueur (ex-emissairesBatimentsJoueur), 1 test dans emissaires.test.ts ;
-   récap des évolutions de population par habitation — mouvementsVille sur PlayerRecap (naissances/décès/arrivées/départs par ville, bloc en tête de la carte Villes, ligne Migrations du journal), 7 tests dans mouvements.test.ts)
-   + tests de rendu (13 fichiers, 23 tests) — R3 (2026-10-24) : chaque vue vérifie des DONNÉES
-   dérivées de l'état (valeurs, noms, comptes), plus seulement des titres.
-   NB (réalignements 2026-10-25) : les compteurs dataient de R4 — les vagues
-   domiciles/bonheur/statut social puis santé/Guérisseur (+32 natifs) et le
-   test de rendu bonheur ne s'y reflétaient pas ; dérive notée au journal.
-   NB R4 (2026-10-24) : la banque rules/ ne garde que les 4 types d'effets
-   produits par le référentiel (fluxVille, garnisonVille,
-   fluxParAmenagement, fluxParVilleCultureMonde) — les types sans
-   producteur (techs/doctrines/dogmes supprimés) sont partis en RETRAIT
-   daté (−1 test banque : tourismeInstantane).
+3. `npm test` — suite CI complète. Revue locale du 2026-12-27 : commande Node
+   avec `scripts/diag-loader.mjs` sur `src/engine`, `src/rules`, `src/config`,
+   `src/supabase` et `src/state` = **516/516 verts**, hors `components` et stub
+   `@supabase/supabase-js`. Les 13 fichiers React / 23 tests de rendu n'ont pas
+   été exécutés localement (dépendances absentes). Contrôles locaux : 24 fichiers
+   TS/MJS modifiés passent `node --check` et 5 extraits de logique TSX hors JSX
+   passent ; cela ne remplace NI tsc NI le build JSX.
+   R3 (2026-10-24) : chaque vue
+   vérifie des DONNÉES dérivées de l'état, pas seulement des titres. R4 : la
+   banque `rules/` ne garde que les effets produits par le référentiel.
 4. `npm run build` (vite) — le job CI « Build jeu » bundle le tout.
+5. `npm run build:function && npm run test:function` — obligatoire après toute
+   évolution des imports du handler. Le test refuse explicitement un
+   `_engine.mjs` obsolète ; ne jamais le patcher manuellement.
 
 La CI (« CI jeu ») tourne sur la branche du jeu : type-check strict + tests + build +
 déploiement GitHub Pages + Edge Function. Un push qui casse un test NE DOIT PAS être

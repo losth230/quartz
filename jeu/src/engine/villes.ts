@@ -44,11 +44,22 @@ export { villeCotiere } from './geographie'
  *  local, salon rejoint, mise à jour realtime, import JSON).
  *  Idempotent, ne touche à rien d'autre. */
 export function normaliserEtat(state: GameState): void {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+    throw new Error('normaliserEtat : état objet attendu')
+  }
+  const tableau = <T>(valeur: T | undefined, chemin: string): T[] => {
+    if (valeur === undefined) return []
+    if (!Array.isArray(valeur)) throw new Error(`normaliserEtat : ${chemin} doit être un tableau`)
+    return valeur
+  }
   const C = cfgOf(state.config)
-  if (!Array.isArray(state.history)) state.history = []
-  if (!Array.isArray(state.log)) state.log = []
-  if (!Array.isArray(state.routesCommerce)) state.routesCommerce = []
-  if (!Array.isArray(state.citesLibres)) state.citesLibres = []
+  state.history = tableau(state.history, 'history')
+  state.log = tableau(state.log, 'log')
+  state.routesCommerce = tableau(state.routesCommerce, 'routesCommerce')
+  state.citesLibres = tableau(state.citesLibres, 'citesLibres')
+  if (state.dogmesBonus !== undefined) {
+    state.dogmesBonus = tableau(state.dogmesBonus, 'dogmesBonus')
+  }
   // (Dogmes de culture, 2026-10-30 : champ optionnel des états,
   //  complété pour les sauvegardes antérieures au 30/10 — même
   //  contrat que routesCommerce/citesLibres. NB : l'arbitrage A1
@@ -56,27 +67,40 @@ export function normaliserEtat(state: GameState): void {
   //  sauvegardes ANTÉRIEURES AUX ARMÉES, déclarées obsolètes ; les
   //  champs ajoutés à partir de cette date suivent le contrat
   //  historique « tableaux manquants = crash moteur ET rendu ».)
-  if (!Array.isArray(state.dogmes)) state.dogmes = []
-  if (!state.population || typeof state.population !== 'object') state.population = {}
+  state.dogmes = tableau(state.dogmes, 'dogmes')
+  if (state.population === undefined) state.population = {}
+  else if (state.population === null || typeof state.population !== 'object' || Array.isArray(state.population)) {
+    throw new Error('normaliserEtat : population doit être un objet')
+  }
+  if (!Array.isArray(state.players)) throw new Error('normaliserEtat : players doit être un tableau')
   // (Peuple des habitants, arbitrage Thibaut 2026-11-16 : champ
   //  optionnel — les habitants des sauvegardes antérieures sont
   //  rattrapés au peuple de leur PORTEUR (pour une cité libre : le
   //  peuple de la cité s'il existe, sinon AUCUN — pas de peuple, pas
   //  d'effet). Idempotent.)
-  for (const p of state.players ?? []) {
-    for (const c of state.population[p.n] ?? []) {
+  for (const p of state.players) {
+    if (!p || typeof p !== 'object') throw new Error('normaliserEtat : joueur invalide')
+    const population = state.population[p.n]
+    // La population de chaque siège est requise : une clé absente ne doit
+    // jamais devenir [] dans une section, cela effacerait silencieusement des
+    // habitants si la sauvegarde ou la référence est incomplète.
+    if (!Array.isArray(population)) {
+      throw new Error(`normaliserEtat : population[${p.n}] doit être un tableau`)
+    }
+    for (const c of population) {
       if (c.peuple === undefined) c.peuple = p.peuple
     }
   }
-  for (const p of state.players ?? []) {
-    for (const v of p.villes ?? []) {
-      if (!Array.isArray(v.batiments)) v.batiments = []
-      if (!Array.isArray(v.amenagements)) v.amenagements = []
-      if (!Array.isArray(v.autres)) v.autres = []
-      // Vague A/C (design domiciles 2026-10-24) : stock de domiciles
-      //  de la ville — complété depuis le rang si absent (vieilles
-      //  sauvegardes), idempotent.
-      if (!Array.isArray(v.domiciles)) v.domiciles = stockRang(v.type ?? 'Ville', v.rang ?? 'Hameau', C)
+  for (const p of state.players) {
+    p.villes = tableau(p.villes, `players.${p.n}.villes`)
+    for (const v of p.villes) {
+      v.batiments = tableau(v.batiments, `ville.${v.nom}.batiments`)
+      v.amenagements = tableau(v.amenagements, `ville.${v.nom}.amenagements`)
+      v.autres = tableau(v.autres, `ville.${v.nom}.autres`)
+      // Seul un stock ABSENT est recréé ; un stock présent invalide est refusé.
+      v.domiciles = v.domiciles === undefined
+        ? stockRang(v.type ?? 'Ville', v.rang ?? 'Hameau', C)
+        : tableau(v.domiciles, `ville.${v.nom}.domiciles`)
     }
   }
 }

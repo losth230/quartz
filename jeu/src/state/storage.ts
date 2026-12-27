@@ -5,75 +5,12 @@
 
 import type { GameState } from '../engine/types'
 import { cloneDefaultConfig, type GameConfig } from '../config/defaultConfig'
+import { compacterEtat, elargirEtat, DEFAUTS_PERSO } from '../engine/compact'
+
+export { compacterEtat, elargirEtat }
 
 const KEY = 'chasse-et-peche:save'
 const CONFIG_KEY = 'chasse-et-peche:config'
-
-/**
- * FORMAT COMPACT (optimisation 2026-10-16) : à 16 000+ habitants, la
- * population fait ~12 Mo de JSON — la majorité des champs de chaque
- * personnage sont à leur valeur PAR DÉFAUT (mariage null, metier null,
- * traits ['', '', ''], armee null, fecondite 0…). Le compactage omet
- * ces champs ; l'EXPANSION au chargement les reconstruit — aucune
- * donnée n'est perdue (un champ omis = sa valeur par défaut).
- * Gain mesuré : ~40 % de la taille de l'état.
- */
-const DEFAUTS_PERSO: Record<string, unknown> = {
-  // M1 (2026-10-19) : les ids démographiques sont à null par défaut —
-  //  omis à l'écriture (compaction), reconstruits par elargirEtat.
-  mariage: null, mere: null, pere: null, pereBio: null, armee: null,
-  mariageId: null, mereId: null, pereId: null, pereBioId: null,
-  metier: null, education: null, enfantBatard: false, fecondite: 0,
-  ministere: null,
-  // Rework habitants (2026-10-20) : domicile null = sans domicile —
-  //  AUCUN effet en vague 1 ; omis à l'écriture, ajouté par elargirEtat.
-  domicile: null,
-}
-
-/**
- * Compacter un état POUR L'ÉCRITURE (récursif sur toutes les
- * populations : joueurs et cités libres).
- *
- * OPTIMISATION FRAPPE 2026-10-16 : ne clone PAS — compacte EN PLACE.
- * L'appelant fournit une copie jetable (le store clone déjà l'état à
- * chaque update ; saveRemote en sérialise le résultat). À 16 000
- * habitants, le structuredClone() ici DOUBLAIT le coût de chaque
- * frappe (~113 ms de blocage → ~45 ms).
- *
- * ⚠ Ne passez JAMAIS l'état React vivant : la fonction MUT son
- * argument (les champs par défaut sont supprimés de l'objet). Pour
- * un état à conserver, passez structuredClone(state) vous-même.
- */
-export function compacterEtat(state: GameState): GameState {
-  const compact = (liste: unknown[]): void => {
-    for (const c of liste as Array<Record<string, unknown>>) {
-      for (const [k, def] of Object.entries(DEFAUTS_PERSO)) {
-        if (k in c && c[k] === def) delete c[k]
-      }
-      if (Array.isArray(c.traits) && (c.traits as string[]).every((t) => !t)) delete c.traits
-    }
-  }
-  for (const liste of Object.values(state.population ?? {})) compact(liste ?? [])
-  for (const cite of state.citesLibres ?? []) compact(cite.population ?? [])
-  return state
-}
-
-/** Élargir un état compacté : les champs omis retrouvent leurs
- *  valeurs par défaut (idempotent — un état non compacté passe
- *  sans changement). */
-export function elargirEtat(state: GameState): GameState {
-  const expand = (liste: unknown[]): void => {
-    for (const c of liste as Array<Record<string, unknown>>) {
-      for (const [k, def] of Object.entries(DEFAUTS_PERSO)) {
-        if (!(k in c)) c[k] = def
-      }
-      if (!Array.isArray(c.traits)) c.traits = ['', '', '']
-    }
-  }
-  for (const liste of Object.values(state.population ?? {})) expand(liste ?? [])
-  for (const cite of state.citesLibres ?? []) expand(cite.population ?? [])
-  return state
-}
 
 export function saveLocal(state: GameState): boolean {
   try {
@@ -117,18 +54,26 @@ export function saveLocal(state: GameState): boolean {
 }
 
 export function loadLocal(): GameState | null {
+  let raw: string | null
+  try { raw = localStorage.getItem(KEY) } catch (e) {
+    throw new Error(`Sauvegarde locale illisible : ${e instanceof Error ? e.message : String(e)}`)
+  }
+  // Seule l'absence effective de sauvegarde produit null. Une erreur de
+  // lecture, de parsing ou de format est remontée au store pour être visible ;
+  // elle ne doit jamais ressembler à une nouvelle partie sans historique.
+  if (!raw) return null
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return null
     const state = JSON.parse(raw) as GameState
-    if (!state || !Array.isArray(state.players) || state.players.length === 0) return null
+    if (!state || !Array.isArray(state.players) || state.players.length === 0) {
+      throw new Error('players non vide attendu')
+    }
     // format compact : reconstruire les champs omis (valeurs par défaut)
     elargirEtat(state)
     // migration : les parties sans config reçoivent la config par défaut
     if (!state.config) state.config = cloneDefaultConfig()
     return state
-  } catch {
-    return null
+  } catch (e) {
+    throw new Error(`Sauvegarde locale invalide : ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 

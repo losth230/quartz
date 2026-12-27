@@ -1,27 +1,30 @@
-// ══════════════════════════════════════════════════════════════════════
-//  Client Supabase — mode multijoueur temps réel (8 joueurs simultanés)
-//  Pas d'authentification : la table `parties_chasse_peche` est accessible en anonyme
-//  (RLS ouverte, cf. supabase/schema.sql) et suivie en realtime.
-//
-//  Identifiants PRÉ-CONFIGURÉS : le jeu utilise par défaut le projet
-//  Supabase du site quartz (wargame). Cette clé est PUBLIQUE par
-//  conception (protégée par RLS) et figure déjà en clair dans la config
-//  du site (quartz/static/cp-supabase.js). Priorité : réglage de
-//  l'onglet 🌐 (localStorage) > variables .env (dev) > défaut ci-dessous.
-// ══════════════════════════════════════════════════════════════════════
+// Client Supabase du multijoueur. Toutes les lectures et écritures passent
+// par operations.ts : une erreur, une ligne nulle ou une forme inattendue
+// produit un échec visible, jamais null/false/liste vide silencieux.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { GameState } from '../engine/types'
 import type { GameConfig } from '../config/defaultConfig'
-import { elargirEtat } from '../state/storage'
-import { avecReprise } from './reprise'
-import { etatReseau } from '../engine/fusion'
+import type { SectionJoueurFusion } from '../engine/fusion'
+import {
+  chargerConfigRequise, creerSalon, insererEvenement, lireEvenementsTour,
+  lireEntetesEvenementsTour, lireReference, lireVersionReference,
+  publierEtatFusionneCas, sauverConfigMondiale as sauverConfigOperation,
+  validerSalon, echecOperation, empreinteVersionReference,
+  TABLE_PARTIES, CONFIG_MONDIALE_ID,
+  type ClientOperations, type EvenementDistance, type EnteteEvenement, type NouvelleEvenement,
+  type ReferenceDistante, type ResultatOperation,
+} from './operations'
+import { jsonCanonique } from './jsonStrict'
+import { executerResolutionServeur, type ResultatResolutionServeur } from './resolutionServeur'
+
+export { ligneCreationSalon } from './operations'
+export type { ReferenceDistante, EvenementDistance, NouvelleEvenement, ResultatOperation } from './operations'
+export type { ResultatResolutionServeur } from './resolutionServeur'
+export { repliLocalAutorise } from './resolutionServeur'
 
 const LS_URL = 'cpe.supabase.url'
 const LS_KEY = 'cpe.supabase.anon'
-
-// Projet Supabase public du site quartz (C&P / Khazhags) — table `parties_chasse_peche`
-// du jeu à créer une fois via supabase/schema.sql dans le SQL Editor.
 const DEFAULT_URL = 'https://kucgmmefluwmlobujanc.supabase.co'
 const DEFAULT_KEY = 'sb_publishable_YB_VCzZgD2vi4xeFvFT6ZA_BA9Pwn7R'
 
@@ -33,41 +36,33 @@ function readCreds(): { url: string; key: string } {
   try {
     url = window.localStorage.getItem(LS_URL) ?? ''
     key = window.localStorage.getItem(LS_KEY) ?? ''
-  } catch { /* localStorage indisponible (mode privé etc.) */ }
-  // DURCISSEMENT (2026-10-19, tests de rendu Node) : `import.meta.env`
-  //  n'existe QUE dans un bundle Vite — hors navigateur (tsx/CI, tests
-  //  de rendu serveur) il vaut undefined et l'accès direct plantait
-  //  le RENDU de SetupPanel (supabaseCreds → readCreds au rendu).
+  } catch { /* les variables d'environnement ou les défauts prennent le relais */ }
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
   if (!url) url = env?.VITE_SUPABASE_URL ?? ''
   if (!key) key = env?.VITE_SUPABASE_ANON_KEY ?? ''
-  // Défaut : projet du site quartz — le jeu est prêt à l'emploi.
   if (!url) url = DEFAULT_URL
   if (!key) key = DEFAULT_KEY
   return { url, key }
 }
 
-/** Identifiants actuellement configurés (onglet 🌐, puis .env, puis défaut). */
 export function supabaseCreds(): { url: string; key: string } | null {
   const { url, key } = readCreds()
   return url && key ? { url, key } : null
 }
 
-/** Mémorise les identifiants dans le navigateur et réinitialise le client. */
 export function setSupabaseCredentials(url: string, key: string): void {
   try {
     window.localStorage.setItem(LS_URL, url.trim())
     window.localStorage.setItem(LS_KEY, key.trim())
-  } catch { /* noop */ }
+  } catch { /* l'échec de mémorisation sera visible au prochain rechargement */ }
   client = null
 }
 
-/** Oublie les identifiants mémorisés et réinitialise le client. */
 export function clearSupabaseCredentials(): void {
   try {
     window.localStorage.removeItem(LS_URL)
     window.localStorage.removeItem(LS_KEY)
-  } catch { /* noop */ }
+  } catch { /* rien d'autre à réinitialiser que le client ci-dessous */ }
   client = null
 }
 
@@ -75,96 +70,85 @@ function getSupabase(): SupabaseClient | null {
   if (client) return client
   const { url, key } = readCreds()
   if (!url || !key) return null
-  client = createClient(url, key, {
-    realtime: { params: { eventsPerSecond: 5 } },
-  })
+  client = createClient(url, key, { realtime: { params: { eventsPerSecond: 5 } } })
   return client
 }
 
-export function supabaseAvailable(): boolean {
-  return getSupabase() !== null
-}
-
-/** Vérifie que l'URL + la clé fonctionnent et que la table `parties` existe. */
-export async function testSupabase(): Promise<{ ok: boolean; message: string }> {
-  const sb = getSupabase()
-  if (!sb) return { ok: false, message: 'Renseignez l\'URL et la clé anon, puis « Connecter ».' }
-  const { error } = await sb.from(TABLE).select('id').limit(1)
-  if (error) {
-    return { ok: false, message: `Connexion OK mais table introuvable : ${error.message}. Exécutez supabase/schema.sql dans l'éditeur SQL de votre projet Supabase (il crée la table parties_chasse_peche).` }
+function operations(): ClientOperations | null {
+  try { return getSupabase() as unknown as ClientOperations | null } catch {
+    client = null
+    return null
   }
-  return { ok: true, message: 'Connecté : multijoueur temps réel disponible.' }
 }
 
-// Table PROPRE au jeu : ce même projet Supabase héberge déjà la table `parties`
-// du wargame (colonnes incompatibles, id uuid) — le jeu ne doit PAS y toucher.
-const TABLE = 'parties_chasse_peche'
-/** Ligne réservée qui porte la configuration mondiale unique. */
-const CONFIG_MONDIALE_ID = '__config__'
-
-// ── CONFIG MONDIALE UNIQUE (règle 2026-10-19) ─────────────────────────────
-// Une seule et unique configuration, INDÉPENDANTE des parties : stockée
-// dans la ligne réservée '__config__' de la même table. Toutes les
-// parties de tous les salons l'utilisent ; seul le créateur (garde du
-// store) l'édite en multijoueur ; chaque client l'adopte au chargement
-// et périodiquement. Les parties n'embarquent plus leur propre source
-// de vérité de config.
-
-/** Charge la configuration mondiale (null si jamais publiée). */
-export async function chargerConfigMondiale(): Promise<GameConfig | null> {
-  const sb = getSupabase()
-  if (!sb) return null
-  const { data, error } = await sb
-    .from(TABLE).select('state').eq('id', CONFIG_MONDIALE_ID).maybeSingle()
-  if (error || !data) return null
-  return (data.state as { config?: GameConfig })?.config ?? null
+export function supabaseAvailable(): boolean {
+  try { return getSupabase() !== null } catch { client = null; return false }
 }
 
-/** Publie la configuration mondiale (upsert de la ligne '__config__'). */
-export async function sauverConfigMondiale(config: GameConfig): Promise<boolean> {
-  const sb = getSupabase()
-  if (!sb) return false
-  const { error } = await sb.from(TABLE).upsert({
-    id: CONFIG_MONDIALE_ID,
-    state: { config } as unknown as GameState,
-    updated_by: CLIENT_ID,
-    updated_at: new Date().toISOString(),
+function sansClient<T>(): ResultatOperation<T> {
+  return echecOperation('REFUS_DEFINITIF', 'Supabase non configuré ou client initialisable impossible', true)
+}
+
+/** Identifiant de CE navigateur, porté par updated_by et les clés client. */
+export const CLIENT_ID = `c${typeof globalThis.crypto?.randomUUID === 'function'
+  ? globalThis.crypto.randomUUID()
+  : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`
+
+function maintenant(): string { return new Date().toISOString() }
+
+export async function testSupabase(): Promise<{ ok: boolean; message: string }> {
+  const sb = operations()
+  if (!sb) return { ok: false, message: 'Renseignez l’URL et la clé anon, puis « Connecter ».' }
+  try {
+    const { data, error } = await sb.from(TABLE_PARTIES).select('id').limit(1)
+    if (error) return { ok: false, message: `Connexion refusée : ${error.message}. Vérifiez les identifiants et le schéma SQL.` }
+    if (!Array.isArray(data)) return { ok: false, message: 'Réponse Supabase malformée (data null ou non tableau).' }
+    return { ok: true, message: 'Connecté : multijoueur temps réel disponible.' }
+  } catch (e) {
+    return { ok: false, message: `Connexion impossible : ${e instanceof Error ? e.message : String(e)}` }
+  }
+}
+
+// ── Configuration mondiale obligatoire ──────────────────────────────────
+export async function chargerConfigMondiale(): Promise<ResultatOperation<GameConfig>> {
+  const sb = operations()
+  return sb ? chargerConfigRequise(sb) : sansClient<GameConfig>()
+}
+
+export async function sauverConfigMondiale(config: GameConfig): Promise<ResultatOperation<GameConfig>> {
+  const sb = operations()
+  return sb ? sauverConfigOperation(sb, config, CLIENT_ID, maintenant()) : sansClient<GameConfig>()
+}
+
+// ── Références de salon strictes ────────────────────────────────────────
+export async function loadRemote(id: string): Promise<ResultatOperation<ReferenceDistante>> {
+  const sb = operations()
+  return sb ? lireReference(sb, id) : sansClient<ReferenceDistante>()
+}
+
+export async function creerSalonRemote(id: string, state: GameState): Promise<ResultatOperation<ReferenceDistante>> {
+  const sb = operations()
+  return sb ? creerSalon(sb, id, state, CLIENT_ID, maintenant()) : sansClient<ReferenceDistante>()
+}
+
+export async function publierEtatFusionne(
+  reference: ReferenceDistante,
+  draft: GameState,
+): Promise<ResultatOperation<ReferenceDistante>> {
+  const sb = operations()
+  if (!sb) return sansClient<ReferenceDistante>()
+  return publierEtatFusionneCas(sb, {
+    salon: reference.id,
+    tourReference: reference.state.turn,
+    tourPublieLu: reference.tourPublie,
+    draft,
+    clientId: CLIENT_ID,
+    maintenant: maintenant(),
   })
-  return !error
 }
 
-/** Charge une partie depuis Supabase (id = code de salon). */
-export async function loadRemote(id: string): Promise<GameState | null> {
-  const sb = getSupabase()
-  if (!sb) return null
-  // La ligne '__config__' n'est PAS une partie (config mondiale) :
-  //  jamais joignable comme salon.
-  if (id === CONFIG_MONDIALE_ID) return null
-  const { data, error } = await sb.from(TABLE).select('state').eq('id', id).maybeSingle()
-  if (error || !data) return null
-  // format compact : reconstruire les champs omis (valeurs par défaut)
-  return elargirEtat(data.state as GameState)
-}
-
-/** Identité de CE navigateur dans le salon (multijoueur simultané,
- *  revue Q3 2026-10-15) : permet à chaque client d'ignorer ses PROPRES
- *  échos realtime (la boucle update → événement → setState était
- *  inutile et creusait la fenêtre de conflit). */
-const CLIENT_ID = 'c' + Math.random().toString(36).slice(2, 10)
-
-
-// ═══════════════════════════════════════════════════════════════════════
-//  TOUR-SIMULTANÉ — BARRIÈRE STRICTE (2026-10-16)
-//  Chaque joueur joue en LOCAL pendant le tour (zéro réseau par clic).
-//  Au « Fin de tour » il pousse SA SECTION ; quand tous les joueurs
-//  attendus ont poussé, le premier qui le constate fusionne, exécute
-//  runTurn() et publie le nouvel état de référence.
-// ═══════════════════════════════════════════════════════════════════════
-
-/** Section d'un joueur pour la barrière : tout ce qu'il peut modifier
- *  pendant son tour. Sérialisée telle quelle (déjà compactée par
- *  l'appelant si besoin). */
-export interface SectionJoueur {
+// ── Événements append-only idempotents ──────────────────────────────────
+export interface SectionJoueur extends SectionJoueurFusion {
   player: unknown
   population: unknown
   routes: unknown
@@ -173,281 +157,155 @@ export interface SectionJoueur {
   tour: number
 }
 
-// (RETRAIT 2026-10-19, brûlage audit R5) : pousserSection — la barrière
-//  v1 par colonne « sections » (lire-modifier-écrire) — a été retiré
-//  avec le protocole v1 : les sections passent désormais par des
-//  ÉVÉNEMENTS append-only (pousserSectionV2, table cp_events).
-
-/** CRÉER la ligne d'un NOUVEAU SALON (correctif multijoueur
- *  2026-11-11 : depuis le retrait du protocole v1 — qui upsertait
- *  l'état à chaque mutation et créait donc la ligne au premier
- *  save — PLUS AUCUN chemin de code ne créait la ligne du salon :
- *  le créateur lançait une partie, les joueurs poussaient leurs
- *  sections dans cp_events, mais la Edge Function répondait
- *  « salon introuvable » (404) et le repli local publiait sur une
- *  ligne inexistante (UPDATE 0 ligne, silencieux) — le tour
- *  n'avançait jamais pour les autres joueurs (constaté en prod :
- *  salon chasse-peche5 avec sections au tour 1 et AUCUNE ligne en
- *  table). Ce correctif restaure la création, à la CRÉATION de
- *  partie uniquement : INSERT … ON CONFLICT (id) DO NOTHING —
- *  idempotent, ne peut JAMAIS écraser une ligne existante (un
- *  client périmé re-créant « sa » partie ne touche pas la ligne
- *  du salon vivant), tour_publie 0 compatible avec le trigger
- *  anti-rollback. */
-export async function creerSalonRemote(id: string, state: GameState): Promise<boolean> {
-  const sb = getSupabase()
-  if (!sb) return false
-  const { error } = await sb.from(TABLE).upsert(
-    ligneCreationSalon(id, state, CLIENT_ID, new Date().toISOString()),
-    { onConflict: 'id', ignoreDuplicates: true },
-  )
-  return !error
+export async function envoyerEvenement(e: NouvelleEvenement): Promise<ResultatOperation<EvenementDistance>> {
+  const sb = operations()
+  return sb ? insererEvenement(sb, e) : sansClient<EvenementDistance>()
 }
 
-/** Ligne d'INSERT d'un nouveau salon — FONCTION PURE (contrat
- *  verrouillé par salon.test.ts) : l'état passe par etatReseau
- *  (PAS de cache config dans le payload réseau), tour_publie 0
- *  (compatible trigger anti-rollback), sections vides. */
-export function ligneCreationSalon(
-  id: string, state: GameState, clientId: string, maintenant: string,
-): { id: string; state: GameState; sections: Record<string, never>; turn_done: number; tour_publie: number; updated_by: string; updated_at: string } {
-  return {
-    id,
-    state: etatReseau(state),
-    sections: {},
-    turn_done: state.turn,
-    tour_publie: 0,
-    updated_by: clientId,
-    updated_at: maintenant,
-  }
-}
-
-/** Publier l'état de référence du NOUVEAU tour (résolution de la
- *  barrière) et réinitialiser les sections.
- *
- *  CORRECTIF EGRESS (2026-10-20) : la publication passe par etatReseau
- *  (src/engine/fusion.ts) — le payload réseau n'embarque PLUS le cache
- *  config (~181 Ko publiés puis relus par chaque joueur à chaque tour,
- *  cause du quota egress Supabase explosé). L'appelant CONSERVE sa
- *  config en mémoire (l'UI lit state.config) : seul le fil est allégé.
- *  Les clients réinjectent la config à l'ingestion (store.tsx —
- *  adopterConfig, la mondiale '__config__' adoptée au chargement). */
-export async function publierEtatFusionne(
-  id: string, state: GameState,
-): Promise<boolean> {
-  const sb = getSupabase()
-  if (!sb) return false
-  const { error } = await sb.from(TABLE).update({
-    state: etatReseau(state),
-    sections: {},
-    turn_done: state.turn,
-    // v2 : le tour publié avance aussi pour la garde anti-rollback
-    //  (le trigger SQL refuse tout recul ultérieur).
-    tour_publie: state.turn,
-    updated_by: CLIENT_ID,
-    updated_at: new Date().toISOString(),
-  }).eq('id', id)
-  return !error
-}
-
-// (RETRAIT 2026-10-19, brûlage audit R5) : lireBarriere (v1) a été
-//  retiré avec le protocole v1 — la barrière se lit sur les événements
-//  du tour (lireBarriereV2).
-
-/** S'abonne aux changements du salon. Retourne la fonction de désabonnement.
- *
- * OPTIMISATION MULTIJOUEUR 2026-10-16 : à 16 000 habitants l'état
- * JSON fait ~5 Mo — le payload postgres_changes est limité à ~1 MiB
- * par message côté Supabase (wal2json) : les évènements seraient
- * silencieusement DROPPÉS en fin de partie. On s'abonne donc à un
- * signal LÉGER (updated_at) et on RECHERCHE la ligne par SELECT :
- * un évènement de quelques octets + un fetch ciblé.
- */
-export function subscribeRemote(
-  id: string,
-  onChange: (state: GameState) => void,
-): () => void {
-  const sb = getSupabase()
-  if (!sb) return () => {}
-  let lastSeen = ''
-  const channel = sb
-    .channel(`parties:${id}`)
-    .on('postgres_changes', {
-      event: 'UPDATE',
-      schema: 'public',
-      table: TABLE,
-      filter: `id=eq.${id}`,
-    }, async (payload: { new: { updated_at?: string; updated_by?: string } }) => {
-      // Q3 : ignorer ses propres échos — on vient d'écrire cette
-      //  version, la réceptionner déclencherait un setState inutile.
-      const stamp = payload.new?.updated_at ?? ''
-      if (!stamp || stamp === lastSeen) return
-      if (payload.new?.updated_by === CLIENT_ID) { lastSeen = stamp; return }
-      lastSeen = stamp
-      // Signal reçu → récupérer l'état complet par SELECT (léger en
-      //  évènement, exact en donnée).
-      const { data } = await sb.from(TABLE).select('state').eq('id', id).maybeSingle()
-      if (data?.state) onChange(data.state as GameState)
-    })
-    .subscribe()
-  // Filet de sécurité (anti-perte) : polling léger de updated_at —
-  //  si le realtime droppe l'event (payload trop gros, réseau), le
-  //  client reçoit quand même la mise à jour en retard de ≤ 5 s.
-  const poll = setInterval(async () => {
-    try {
-      const { data } = await sb.from(TABLE).select('updated_at, updated_by').eq('id', id).maybeSingle()
-      const stamp = data?.updated_at ?? ''
-      if (stamp && stamp !== lastSeen && data?.updated_by !== CLIENT_ID) {
-        lastSeen = stamp
-        const full = await sb.from(TABLE).select('state').eq('id', id).maybeSingle()
-        if (full.data?.state) onChange(full.data.state as GameState)
-      }
-    } catch { /* réseau indisponible — le prochain tick réessaiera */ }
-  }, 5000)
-  return () => {
-    clearInterval(poll)
-    sb.removeChannel(channel)
-  }
-}
-
-// ══════════════════════════════════════════════════════════════════
-//  PROTOCOLE v2 UNIQUE (serveur autoritaire + events append-only)
-//  (RETRAIT v1 2026-10-19, brûlage audit R5 : le flux v1 — colonne
-//  « sections » + feature flag « cpe.proto2 » — a été brûlé.)
-// ══════════════════════════════════════════════════════════════════
-
-/** Pousser MA section de fin de tour en ÉVÉNEMENT append-only :
- *  un INSERT ne peut pas écraser la section d'un autre joueur
- *  (fin du lire-modifier-écrire). Idempotent côté serveur : la clé
- *  unique (salon, tour, joueur, 'section') fait qu'un double-clic
- *  remplace la ligne au lieu de la dupliquer. */
 export async function pousserSectionV2(
   id: string, n: number, section: SectionJoueur,
-): Promise<boolean> {
-  const sb = getSupabase()
-  if (!sb) return false
-  const ligne = {
-    salon: id, tour: section.tour, joueur: n, type: 'section',
-    payload: section as unknown as Record<string, unknown>,
-  }
-  // 1. upsert idempotent — nécessite l'index unique
-  //    cp_events_section_unique (schema-v2.sql §6). S'il est absent
-  //    (SQL collé avant son ajout), PostgREST refuse onConflict.
-  const { error } = await sb.from('cp_events')
-    .upsert(ligne, { onConflict: 'salon,tour,joueur,type' })
-  if (!error) return true
-  // 2. REPLI sans index : delete ma ligne puis insert (remplace la
-  //    précédente — même idempotence, sans dépendre du SQL §6).
-  await sb.from('cp_events').delete()
-    .eq('salon', id).eq('tour', section.tour)
-    .eq('joueur', n).eq('type', 'section')
-  const { error: err2 } = await sb.from('cp_events').insert(ligne)
-  return !err2
+  cleClient = `section:${section.tour}:${n}:${id}`,
+): Promise<ResultatOperation<EvenementDistance>> {
+  return envoyerEvenement({ salon: id, tour: section.tour, joueur: n, type: 'section', payload: section as unknown as Record<string, unknown>, cleClient })
 }
 
-/** Pousser un ÉVÉNEMENT PARTAGÉ du tour (mutations inter-joueurs —
- *  ex. transfert de ville) : rejoint les sections dans cp_events et
- *  est REJOUÉ par la résolution (Edge Function ou repli local)
- *  APRÈS la fusion des sections — c'est la seule façon de préserver
- *  une action qui touche l'état d'un AUTRE joueur (sa section,
- *  poussée avant, écraserait le transfert). */
 export async function pousserEvenementPartage(
   id: string, tour: number, joueur: number,
-  type: string, payload: Record<string, unknown>,
-): Promise<boolean> {
-  const sb = getSupabase()
-  if (!sb) return false
-  const { error } = await sb.from('cp_events').insert({
-    salon: id, tour, joueur, type, payload,
-  })
-  return !error
+  type: string, payload: Record<string, unknown>, cleClient: string,
+): Promise<ResultatOperation<EvenementDistance>> {
+  return envoyerEvenement({ salon: id, tour, joueur, type, payload, cleClient })
 }
 
-/** Lire les ÉVÉNEMENTS PARTAGÉS du tour (hors sections) : mutations
- *  inter-joueurs (ex. transferts de villes) à rejouer par la
- *  résolution APRÈS la fusion des sections. */
-export async function lireEvenementsPartages(
-  id: string, tour: number,
-): Promise<Array<{ joueur: number; type: string; payload: Record<string, unknown> }>> {
-  const sb = getSupabase()
-  if (!sb) return []
-  const { data, error } = await sb
-    .from('cp_events')
-    .select('joueur, type, payload')
-    .eq('salon', id)
-    .eq('tour', tour)
-    .neq('type', 'section')
-  if (error) return []
-  return (data ?? []).map((r) => ({
-    joueur: r.joueur, type: r.type, payload: (r.payload ?? {}) as Record<string, unknown>,
-  }))
+export async function lireEvenementsTourRemote(id: string, tour: number): Promise<ResultatOperation<EvenementDistance[]>> {
+  const sb = operations()
+  return sb ? lireEvenementsTour(sb, id, tour) : sansClient<EvenementDistance[]>()
 }
 
-/** Lire les sections COMPLÈTES du tour (payload inclus) — repli de
- *  résolution locale quand la Edge Function est indisponible. */
-export async function lireSectionsV2(
-  id: string, tour: number,
-): Promise<Record<string, SectionJoueur> | null> {
-  const sb = getSupabase()
-  if (!sb) return null
-  const { data, error } = await sb
-    .from('cp_events')
-    .select('joueur, payload')
-    .eq('salon', id)
-    .eq('tour', tour)
-    .eq('type', 'section')
-  if (error) return null
-  const out: Record<string, SectionJoueur> = {}
-  for (const r of data ?? []) out[String(r.joueur)] = r.payload as SectionJoueur
-  return out
+export async function lireEntetesEvenementsTourRemote(id: string, tour: number): Promise<ResultatOperation<EnteteEvenement[]>> {
+  const sb = operations()
+  return sb ? lireEntetesEvenementsTour(sb, id, tour) : sansClient<EnteteEvenement[]>()
 }
 
-/** Lire la barrière v2 : quels joueurs ont poussé leur section pour
- *  le tour N. Léger — payload exclu, on ne ramène que les clés. */
-export async function lireBarriereV2(
-  id: string, tour: number,
-): Promise<Set<number> | null> {
-  const sb = getSupabase()
-  if (!sb) return null
-  const { data, error } = await sb
-    .from('cp_events')
-    .select('joueur')
-    .eq('salon', id)
-    .eq('tour', tour)
-    .eq('type', 'section')
-  if (error) return null
-  return new Set((data ?? []).map((r) => r.joueur))
+export async function lireEvenementsPartages(id: string, tour: number): Promise<ResultatOperation<EvenementDistance[]>> {
+  const resultat = await lireEvenementsTourRemote(id, tour)
+  return resultat.ok ? { ...resultat, valeur: resultat.valeur.filter((e) => e.type !== 'section') } : resultat
 }
 
-/** Invoquer la Edge Function de résolution serveur. Idempotente et
- *  verrouillée : l'invoquer plusieurs fois ou à plusieurs est sans
- *  effet si le tour est déjà publié.
- *  m1 (arbitrage Thibaut 2026-10-27) : chaque essai est limité à
- *  60 s (AbortSignal — une Edge Function froide ou un réseau muet
- *  laissait le client en attente INDÉFINIE), avec UNE reprise
- *  automatique ; au 2e échec, l'erreur remonte EXPLICITE au store
- *  pour être journalisée avant le repli local. */
-export async function resoudreTourServeur(
-  salon: string, tour: number, attendus: number[],
-): Promise<{ ok: boolean; dejaPublie?: boolean; tour?: number; error?: string }> {
-  const creds = supabaseCreds()
-  if (!creds) return { ok: false, error: 'supabase non configuré' }
-  const { url, key } = creds
-  const appeler = async (): Promise<{ ok: boolean; dejaPublie?: boolean; tour?: number; error?: string }> => {
-    const resp = await fetch(`${url}/functions/v1/resoudre-tour`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${key}`,
-        apikey: key,
-      },
-      body: JSON.stringify({ salon, tour, attendus }),
-      signal: AbortSignal.timeout(60_000),
-    })
-    return await resp.json() as { ok: boolean; dejaPublie?: boolean; tour?: number; error?: string }
+export async function lireSectionsV2(id: string, tour: number): Promise<ResultatOperation<Record<string, SectionJoueur>>> {
+  const resultat = await lireEvenementsTourRemote(id, tour)
+  if (!resultat.ok) return resultat
+  const sections: Record<string, SectionJoueur> = {}
+  for (const e of resultat.valeur) {
+    if (e.type === 'section') sections[String(e.joueur)] = e.payload as unknown as SectionJoueur
   }
-  // dejaPublie = verdict DÉFINITIF (idempotence) : pas de reprise inutile.
-  const r = await avecReprise(appeler, (res) => res.ok || res.dejaPublie === true, 'Résolution serveur')
-  if (r.ok) return r.valeur
-  return { ok: false, error: r.erreur }
+  return { ok: true, valeur: sections }
 }
+
+export async function lireBarriereV2(id: string, tour: number): Promise<ResultatOperation<Set<number>>> {
+  const resultat = await lireEvenementsTourRemote(id, tour)
+  if (!resultat.ok) return resultat
+  return { ok: true, valeur: new Set(resultat.valeur.filter((e) => e.type === 'section').map((e) => e.joueur)) }
+}
+
+// ── Résolution serveur : le serveur déduit les sièges de la référence ──
+export async function resoudreTourServeur(salon: string, tour: number): Promise<ResultatResolutionServeur> {
+  if (!validerSalon(salon) || !Number.isInteger(tour) || tour < 1) {
+    return { ok: false, code: 'FORME_INVALIDE', error: 'Salon ou tour de résolution invalide', definitif: true, incertain: false, repliLocalAutorise: false, retryable: false, essais: 0 }
+  }
+  const creds = supabaseCreds()
+  if (!creds) {
+    return { ok: false, code: 'REFUS_DEFINITIF', error: 'Supabase non configuré', definitif: true, incertain: false, repliLocalAutorise: false, retryable: false, essais: 0 }
+  }
+  let corps: string
+  try { corps = jsonCanonique({ salon, tour }) } catch (e) {
+    return { ok: false, code: 'FORME_INVALIDE', error: `Payload de résolution invalide : ${e instanceof Error ? e.message : String(e)}`, definitif: true, incertain: false, repliLocalAutorise: false, retryable: false, essais: 0 }
+  }
+  return executerResolutionServeur(async () => fetch(`${creds.url}/functions/v1/resoudre-tour`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${creds.key}`, apikey: creds.key },
+    body: corps,
+    signal: AbortSignal.timeout(60_000),
+  }), tour)
+}
+
+// ── Realtime = signal, puis SELECT strict de la référence. Le polling de
+// secours ne lit QUE les métadonnées : relire l'état complet toutes les 5 s
+// épuiserait le quota egress sur les grosses populations (incident 2026-10-20).
+interface ChannelRealtime {
+  on(event: string, filtre: unknown, callback: () => void): ChannelRealtime
+  subscribe(callback: (statut: string) => void): ChannelRealtime
+}
+interface ClientRealtimeOperations extends ClientOperations {
+  channel(nom: string): ChannelRealtime
+  removeChannel(channel: ChannelRealtime): unknown
+}
+
+export function subscribeRemote(
+  id: string,
+  onChange: (reference: ReferenceDistante) => void,
+  onError: (message: string) => void,
+): () => void {
+  const sb = operations() as ClientRealtimeOperations | null
+  if (!sb) {
+    onError('Supabase non configuré : abonnement realtime impossible')
+    return () => {}
+  }
+  let actif = true
+  let sequence = 0
+  let dernierStamp = ''
+  let derniereEmpreinte = ''
+  let derniereVersion = ''
+
+  const rafraichir = async (complet: boolean) => {
+    const ticket = ++sequence
+    try {
+      if (!complet) {
+        const version = await lireVersionReference(sb, id)
+        if (!actif || ticket !== sequence) return
+        if (!version.ok) { onError(version.erreur); return }
+        if (empreinteVersionReference(version.valeur) === derniereVersion) return
+      }
+      // Signal realtime, version détectée ou lecture initiale : seulement dans
+      // ces cas on paie le SELECT de l'état complet, toujours validé strictement.
+      const resultat = await lireReference(sb, id)
+      if (!actif || ticket !== sequence) return
+      if (!resultat.ok) { onError(resultat.erreur); return }
+      const reference = resultat.valeur
+      // Ne mémoriser la version qu'après une lecture complète réussie : sinon
+      // un échec de lecture ferait sauter ce changement au tick suivant.
+      derniereVersion = empreinteVersionReference(reference)
+      if (reference.updatedAt === dernierStamp && reference.empreinteState === derniereEmpreinte) return
+      dernierStamp = reference.updatedAt
+      derniereEmpreinte = reference.empreinteState
+      onChange(reference)
+    } catch (e) {
+      if (actif && ticket === sequence) onError(`Lecture realtime/polling impossible : ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
+  const channel = sb.channel(`parties:${id}`)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: TABLE_PARTIES, filter: `id=eq.${id}` }, () => {
+      void rafraichir(true)
+    })
+    .subscribe((statut: string) => {
+      if (actif && (statut === 'CHANNEL_ERROR' || statut === 'TIMED_OUT')) {
+        onError(`Realtime ${statut} ; le polling léger reste actif`)
+      }
+    })
+
+  // La garde SQL impose state.turn = tour_publie à toute publication : la
+  // version légère détecte donc un nouveau tour même si updated_at collisionne.
+  // Le signal realtime reste un chemin complet indépendant pour les métadonnées.
+  void rafraichir(true)
+  const poll = setInterval(() => { void rafraichir(false) }, 5000)
+
+  return () => {
+    actif = false
+    sequence++
+    clearInterval(poll)
+    void sb.removeChannel(channel)
+  }
+}
+
+// Constante réexportée pour les liens de configuration et les tests.
+export { CONFIG_MONDIALE_ID }

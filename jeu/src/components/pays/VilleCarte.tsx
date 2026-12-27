@@ -49,7 +49,6 @@
 import { useState } from 'react'
 import type { AutreDef, City, GameState, Player } from '../../engine/types'
 import { useGame } from '../../state/store'
-import * as remote from '../../supabase/client'
 import { effetsTourBatiment, garnisonBatiment } from '../../engine/batiments'
 import { constructionsRefs, coutConstructionRef, resumeConstruction } from '../../engine/constructions'
 import { amenagementRef, aCampDeBatisseurs, effetsNourrEteAmenagementsVille } from '../../engine/amenagements'
@@ -82,7 +81,7 @@ export function VilleCarte({ idx, ville, joueur, p, C, setPlayer }: {
   C: Cfg
   setPlayer: (fn: (p: Player, s: GameState) => void) => void
 }) {
-  const { state, update, salon } = useGame()
+  const { state, update, updatePartagee } = useGame()
   // (Retour Thibaut 2026-10-26 « cache par défaut les ressources
   //  non produites » : la vue repliée n'affiche que les ressources
   //  produites ; le toggle déplie le tableau complet. État local à
@@ -1090,38 +1089,21 @@ export function VilleCarte({ idx, ville, joueur, p, C, setPlayer }: {
                 .filter((x) => x.n !== p.n)
                 .map((x) => ({ value: String(x.n), label: `${x.nom} (J${x.n})` })),
             ]}
-            onChange={(v) => v && update((st) => {
-              const src = st.players.find((x) => x.n === joueur)
-              const dst = st.players.find((x) => x.n === parseInt(v, 10))
-              if (src && dst) {
-                // PROTOCOLE v2 (bug 2026-10-17 : ville transférée
-                //  perdue en fin de tour ; bug 2026-11-12 : elle
-                //  l'était ENCORE car le rejeu cherchait la ville
-                //  chez le donneur, dont la section — rafraîchie à
-                //  CHAQUE mutation — ne l'a plus) : le transfert
-                //  est une mutation INTER-JOUEURS qui part en
-                //  ÉVÉNEMENT PARTAGÉ (cp_events, type
-                //  'transfert_ville') avec la ville COMPLÈTE et
-                //  les fiches des habitants qui suivent
-                //  (transfererVillePartage) : la résolution le
-                //  rejoue APRÈS la fusion et MATÉRIALISE la ville
-                //  chez le receveur si aucune section ne l'a
-                //  (idempotent). best effort : si l'insert
-                //  échoue, le transfert reste visible localement
-                //  chez l'émetteur.
-                const payload = transfererVillePartage(st, src, idx, dst)
-                if (payload) {
-                  void remote.pousserEvenementPartage(
-                    salon, st.turn, joueur, 'transfert_ville',
-                    // Spread : PayloadTransfertVille est une
-                    //  INTERFACE (pas de signature d'index implicite)
-                    //  — le littéral est assignable au payload
-                    //  réseau Record<string, unknown>, pas l'interface.
-                    { ...payload },
-                  )
-                }
-              }
-            })}
+            onChange={(v) => {
+              if (!v) return
+              void updatePartagee('transfert_ville', (st) => {
+                const src = st.players.find((x) => x.n === joueur)
+                const dst = st.players.find((x) => x.n === Number(v))
+                // Retrouver la ville par son nom dans l'état le plus récent :
+                // l'index de rendu peut être périmé après une référence distante.
+                const index = src?.villes.findIndex((c) => c.nom === ville.nom) ?? -1
+                if (!src || !dst || index < 0) return null
+                const payload = transfererVillePartage(st, src, index, dst)
+                // Spread : l'interface PayloadTransfertVille n'a pas de
+                // signature d'index implicite pour Record<string, unknown>.
+                return payload ? { ...payload } : null
+              })
+            }}
           />
           <Button
             tone="danger"

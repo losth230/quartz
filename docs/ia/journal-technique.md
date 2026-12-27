@@ -8049,3 +8049,86 @@ feat, 20584600 test, 7ba86427 docs règles, ce journal).
   tel quel ; Peur/Paniqué/phobies hors périmètre, inchangés).
 - Edit de contenu pur, aucun code touché : CI jeu rejouée, déploiement
   Pages attendu sur le site.
+
+
+## 2026-12-27 — Revue multijoueur v2 : fail-closed, outbox et CAS
+
+- Périmètre : revue du commit de référence
+  `8530cd6eca8db58c87a02608a9a1eea5f8e31721` (branche `v4`), patch uniquement
+  dans la copie de travail. Aucun push, déploiement, SQL réel ou salon Supabase
+  modifié. Règles du jeu, sièges, authentification et policies RLS historiques
+  inchangés ; leur ouverture existante n'est pas présentée comme durcie.
+- Lectures et écritures : `null`, erreur, JSON invalide ou forme inattendue ne
+  deviennent plus une liste vide/absence. `operations.ts` centralise les lectures
+  strictes, INSERT des événements et publication CAS ; `jsonStrict.ts` refuse
+  undefined, nombres non finis, cycles et objets à comportement personnalisé.
+  Les références valident tour/tour_publie, sièges, métadonnées et format compact.
+- Outbox : `fileEvenements.ts` persiste les dons/transferts AVANT le commit local
+  et avant le réseau, avec `cle_client`, empreinte du payload et relecture après
+  chaque `await`. Conflit de clé, corruption ou persistance impossible bloque
+  visiblement. La fin de tour exige une outbox vide avant de pousser la section.
+  Le reset confirmé purge toutes les files `cpe.outbox.v1.*` de CE navigateur,
+  y compris les salons orphelins, sans toucher aux autres clés ni aux salons
+  distants ; une énumération ou suppression impossible affiche l'erreur et
+  annule le reset.
+- Barrière/résolution : les sièges viennent de la référence. Sections étrangères,
+  dupliquées, incomplètes ou d'un autre tour sont refusées ; « Forcer » ne contourne
+  plus la barrière. `resolutionServeur.ts` borne le retry et classe chaque issue :
+  tout 4xx hors 404 est définitif, sans repli ; réseau/404/5xx après retry seulement
+  autorisent le repli local. Un 200 malformé ou un tour incohérent impose une
+  relecture, jamais un runTurn local automatique.
+- Publication : CAS sur `tour_publie`, `draft.turn === tour + 1`, relecture exacte,
+  côté client et Edge Function. Le rejet de `rejouerEvenementsPartages` est bloquant.
+  Le repli local et le handler relisent la file après runTurn ; une action arrivée
+  pendant le calcul interdit la publication du brouillon qui l'ignorerait.
+- Continuité avant résolution distante : après la relecture et avant `runTurn`, le
+  store compare salon, tour initial/relu, `tour_publie`, empreinte de l'état,
+  `updated_at` et `updated_by`. Un tour plus récent retourne au store pour adoption ;
+  un tour antérieur ou une réécriture du même tour bloque avec erreur visible. Les
+  métadonnées sont volontairement comparées : même une écriture metadata-only
+  impose une nouvelle tentative conservative. Ce garde réduit la course lecture/CAS
+  sans prétendre supprimer toutes les courses, notamment sur les anciens schémas.
+- Création/réintégration : INSERT strict, code existant visible. Après une réponse
+  de création perdue, seul l'existant strictement identique est rejoint. Même tour :
+  local conservé et réenregistré ; local plus récent : blocage ; distant plus récent :
+  distant prime avec avertissement sur les mutations ordinaires non poussées. Une
+  outbox non confirmée ou orpheline bloque l'adoption au lieu d'écraser une version.
+- Egress (régression interceptée en revue) : le polling de référence ne relit PAS
+  l'état complet toutes les 5 s. Il lit `id,tour_publie,updated_at,updated_by` ;
+  le realtime et tout changement de version déclenchent la lecture stricte complète.
+  Le polling de barrière lit les en-têtes `cp_events` SANS payload et ne relit le
+  complet que sur changement, avec contrôle que les deux snapshots coïncident.
+- SQL proposé dans `schema-v2.sql`, transactionnel et NON exécuté : `cle_client`,
+  précontrôles de doublons, index uniques partiels, gardes de cohérence et trigger
+  INSERT/UPDATE `public.garde_tour_publie` sur `public.parties_chasse_peche`.
+  La policy UPDATE historique `cp_events maj` est restituée à l'identique, sans
+  changement de sémantique RLS. Les anciennes lignes ambiguës bloquent la migration
+  au lieu d'être corrigées silencieusement. Purge manuelle seulement.
+- Validation réelle : **516/516 tests natifs verts** avec Node `v22.23.5` et
+  `scripts/diag-loader.mjs` sur engine/rules/config/supabase/state, hors components
+  et stub local `@supabase/supabase-js`. Contrôles syntaxiques : **24 fichiers
+  TS/MJS modifiés** passent `node --check` ; **5 extraits de logique TSX hors JSX**
+  passent aussi (store, SetupPanel, TurnBar, PopulationTable et callback de
+  VilleCarte). Ces contrôles ne sont NI un typecheck NI une validation complète
+  du JSX ou du build.
+- Le même `test-function.mjs`, temporairement branché sur `src/engine/edge.ts`
+  pour tester les sources sans esbuild, passe tous ses contrats (runTurn, rejeu,
+  compactage et JSON). Cela ne valide PAS le bundle réel.
+- Blocage de déploiement volontaire : `node scripts/test-function.mjs` échoue
+  explicitement car `_engine.mjs` est resté byte-identique à la base et n'exporte
+  pas encore `elargirEtat`, `canonicaliserJson`, `jsonCanonique`. Il faut exécuter
+  `node scripts/build-function.mjs` avec esbuild puis relancer le test ; aucune
+  régénération manuelle du bundle n'est acceptée. Ordre requis : sauvegarde et SQL
+  manuel → bundle + Edge Function avec `validation.ts` → client web.
+- Limites restantes : 23 tests React non exécutés ; tsc, build Vite/JSX, esbuild et
+  Deno absents localement ; migration SQL non appliquée ; aucun déploiement. Les
+  courses inter-onglets localStorage ne sont pas sérialisables, la fenêtre entre la
+  dernière lecture des événements et le CAS non plus, et les sections vivantes ou
+  une résolution pendant une partition peuvent rester bloquées. La base de référence
+  n'est pas persistée : une jointure au même tour peut produire un avertissement
+  prudent si l'empreinte locale élargie diffère de l'état distant brut. Le blocage
+  `bloquerMultijoueur` est seulement en mémoire. Les mutations locales non poussées
+  peuvent être perdues lorsqu'une référence distante plus récente prime, avec
+  avertissement ; les événements d'outbox non confirmés, eux, bloquent l'adoption.
+  La validation de configuration reste structurelle et JSON strict, pas un schéma
+  exhaustif de tous les champs de GameConfig.

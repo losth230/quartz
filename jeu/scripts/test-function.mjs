@@ -1,7 +1,30 @@
 // Test d'exécution du bundle Edge Function (_engine.mjs) tel que Deno le
-// chargera (ESM pur, JSON inliné). Échoue si le bundle ne s'exécute pas.
+// Charge le bundle ESM pur et vérifie tous les exports requis par le handler.
 //   node scripts/build-function.mjs && node scripts/test-function.mjs
-import { runTurn, normaliserEtat, etatReseau } from '../supabase/functions/resoudre-tour/_engine.mjs'
+import * as moteur from '../supabase/functions/resoudre-tour/_engine.mjs'
+
+const exportsRequis = [
+  'runTurn', 'normaliserEtat', 'fusionnerSections', 'rejouerEvenementsPartages',
+  'migrerEtat', 'appliquerConfigMondiale', 'etatReseau', 'elargirEtat',
+  'canonicaliserJson', 'jsonCanonique',
+]
+const manquants = exportsRequis.filter((nom) => typeof moteur[nom] !== 'function')
+if (manquants.length) {
+  throw new Error(`bundle _engine.mjs obsolète, exports absents : ${manquants.join(', ')}. Exécuter node scripts/build-function.mjs avant tout déploiement.`)
+}
+const {
+  runTurn, normaliserEtat, etatReseau, elargirEtat,
+  canonicaliserJson, jsonCanonique,
+} = moteur
+
+const erreursRejeu = moteur.rejouerEvenementsPartages(
+  { players: [] },
+  [{ joueur: 1, type: 'transfert_ville', payload: { ville: 'Absente', src: 1, dst: 2 } }],
+)
+if (!Array.isArray(erreursRejeu) || erreursRejeu.length !== 1) {
+  throw new Error('bundle _engine.mjs obsolète : rejouerEvenementsPartages doit renvoyer les erreurs de rejeu. Exécuter node scripts/build-function.mjs.')
+}
+console.log('✓ rejeu partagé : les erreurs sont remontées au handler')
 
 const state = {
   version: 1, seed: 42, rngState: 12345, turn: 1, saison: 'Été', modDanger: 0,
@@ -52,5 +75,24 @@ console.log('✓ bâtiments passés par la banque (flux Or/Nourriture appliqués
 const avecCfg = { ...out2, config: { params: { adultAge: 18 } } }
 const reseau = etatReseau(avecCfg)
 if ('config' in reseau) throw new Error('etatReseau doit RETIRER la clé config du payload réseau')
-if (reseau.turn !== out2.turn) throw new Error('etatReseau doit conserver le reste de l état')
+if (reseau.turn !== out2.turn) throw new Error('etatReseau doit conserver le reste de l’état')
 console.log('✓ etatReseau : publication SANS le cache config (correctif egress)')
+
+// ── Contrats ajoutés à la revue multijoueur : compactage strict et JSON canonique ──
+const personne = { id: 'p1', nom: 'Personne test' }
+const etatCompact = { population: { 1: [personne] } }
+elargirEtat(etatCompact)
+if (personne.mariage !== null || personne.fecondite !== 0) {
+  throw new Error('elargirEtat doit restaurer les défauts des personnages')
+}
+if (!Array.isArray(personne.traits) || personne.traits.length !== 3) {
+  throw new Error('elargirEtat doit restaurer les trois traits absents')
+}
+let formatMalformeRefuse = false
+try { elargirEtat({ population: { 1: [{ traits: 'invalide' }] } }) } catch { formatMalformeRefuse = true }
+if (!formatMalformeRefuse) throw new Error('elargirEtat doit refuser un champ présent malformé')
+const canonique = canonicaliserJson({ z: 1, a: { d: 2, c: 3 } })
+if (jsonCanonique(canonique) !== '{"a":{"c":3,"d":2},"z":1}') {
+  throw new Error('canonicaliserJson/jsonCanonique doivent trier les clés récursivement')
+}
+console.log('✓ elargirEtat et JSON canonique : contrats du handler vérifiés')

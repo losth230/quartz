@@ -15,10 +15,10 @@
 //   · le tour n'avançait jamais pour personne (les sections
 //     s'accumulent, le joueur 1 de chasse-peche5 a poussé 2 fois).
 //
-//  LE CORRECTIF : newGame (mode supabase) crée la ligne par un
-//  INSERT idempotent — ON CONFLICT (id) DO NOTHING (jamais
-//  d'écrasement d'une ligne existante, tour_publie 0 compatible
-//  trigger anti-rollback). Contrat verrouillé ici.
+//  LE CORRECTIF INITIAL, DURCI LE 2026-12-27 : creerPartie passe par
+//  creerSalon et un INSERT strict avec relecture. Un code existant est
+//  signalé (jamais un faux succès ni un écrasement) ; seule une réponse
+//  réseau incertaine provoque une relecture de réconciliation.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { test } from 'node:test'

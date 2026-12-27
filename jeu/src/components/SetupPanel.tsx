@@ -19,7 +19,9 @@ import {
 import { Card, NumberInput, Select, TextInput, Button, Badge } from './ui'
 
 const SCHEMA_URL =
-  'https://raw.githubusercontent.com/losth230/quartz/chasse-et-peche-web/supabase/schema.sql'
+  'https://raw.githubusercontent.com/losth230/quartz/v4/jeu/supabase/schema.sql'
+const SCHEMA_V2_URL =
+  'https://raw.githubusercontent.com/losth230/quartz/v4/jeu/supabase/schema-v2.sql'
 
 // BLINDAGE (crash signalé 2026-10-17 : « Cannot read properties of
 //  undefined (reading 'filter') » à la page Nouvelle partie) : une
@@ -46,7 +48,7 @@ export function genererCodeSalon(): string {
 }
 
 export function SetupPanel() {
-  const { newGame, creerPartie, joinGame, monNumero, setMonNumero } = useGame()
+  const { state, newGame, creerPartie, joinGame, monNumero, setMonNumero, erreurMultijoueur } = useGame()
   const [setups, setSetups] = useState<SetupLine[]>(() => defaultSetups().map((s, i) => ({
     ...s,
     culture: CULTURES.length > 0 ? CULTURES[i % CULTURES.length].nom : s.culture,
@@ -64,7 +66,7 @@ export function SetupPanel() {
   const creds = supabaseCreds()
   const [sbUrl, setSbUrl] = useState(creds?.url ?? '')
   const [sbKey, setSbKey] = useState(creds?.key ?? '')
-  const [sbStatus, setSbStatus] = useState<{ ok: boolean; message: string } | null>(
+  const [sbStatus, setSbStatus] = useState<{ ok: boolean; message: string; avertissement?: boolean } | null>(
     supabaseAvailable() ? { ok: true, message: 'Connecté (identifiants mémorisés dans ce navigateur).' } : null,
   )
   const [busy, setBusy] = useState(false)
@@ -83,12 +85,7 @@ export function SetupPanel() {
   }
   const rejoin = async () => {
     setBusy(true)
-    const ok = await joinGame(salon.trim())
-    setSbStatus(
-      ok
-        ? { ok: true, message: `Salon « ${salon} » rejoint — la partie est chargée.` }
-        : { ok: false, message: `Aucune partie trouvée pour le salon « ${salon} ». Vérifiez le code, la connexion Supabase, ou créez la partie ci-dessous.` },
-    )
+    setSbStatus(await joinGame(salon.trim()))
     setBusy(false)
   }
 
@@ -99,6 +96,7 @@ export function SetupPanel() {
 
   return (
     <div className="stack">
+      {erreurMultijoueur && <div className="banner-warn">⚠ {erreurMultijoueur}</div>}
       <Card title="🌐 Jouer en ligne, sans rien installer">
         <p className="muted small">
           Pour jouer chacun sur son écran, il faut un petit serveur de sauvegarde gratuit
@@ -106,10 +104,14 @@ export function SetupPanel() {
         </p>
         <ol className="small">
           <li>Le jeu est déjà pré-configuré avec le projet Supabase du site quartz — identifiants pré-remplis ci-dessous.</li>
-          <li><strong>Une seule fois</strong> : dans ce projet, ouvrez <strong>SQL Editor</strong> et collez le contenu de{' '}
-            <a href={SCHEMA_URL} target="_blank" rel="noreferrer">supabase/schema.sql</a>, puis <strong>Run</strong>.{' '}
-            (crée la table <code>parties_chasse_peche</code>, sans authentification — sinon « table introuvable »)</li>
-          
+          <li><strong>Pendant une fenêtre de maintenance</strong>, arrêtez les anciens clients et la Edge Function, puis sauvegardez le projet.
+            Dans <strong>SQL Editor</strong>, exécutez{' '}
+            <a href={SCHEMA_URL} target="_blank" rel="noreferrer">jeu/supabase/schema.sql</a> (nouveau projet) puis{' '}
+            <a href={SCHEMA_V2_URL} target="_blank" rel="noreferrer">jeu/supabase/schema-v2.sql</a>.
+            Le second est transactionnel et ajoute <code>cle_client</code>, les index uniques et les gardes de tour.
+            Il bloque les anciennes lignes ambiguës au lieu de les corriger sans arbitrage.</li>
+          <li>Régénérez et testez le bundle, déployez ensuite la Edge Function avec <code>validation.ts</code>, puis le client web.
+            Ne déployez pas le client seul et ne rouvrez les écritures qu’après ces trois étapes.</li>
         </ol>
         <div className="grid-3">
           <label className="field">
@@ -129,7 +131,9 @@ export function SetupPanel() {
           </label>
         </div>
         {sbStatus && <p className="small">
-          <Badge tone={sbStatus.ok ? 'good' : 'bad'}>{sbStatus.ok ? 'OK' : '!'}</Badge> {sbStatus.message}
+          <Badge tone={sbStatus.ok ? (sbStatus.avertissement ? 'warn' : 'good') : 'bad'}>
+            {sbStatus.ok ? (sbStatus.avertissement ? '⚠' : 'OK') : '!'}
+          </Badge> {sbStatus.message}
         </p>}
         <div className="row">
           <label className="field" style={{ minWidth: 220 }}>
@@ -272,19 +276,13 @@ export function SetupPanel() {
           tone="primary"
           disabled={busy || (mode === 'supabase' && !supabaseAvailable())}
           onClick={async () => {
+            if (state && !window.confirm('Créer une nouvelle partie remplacera la sauvegarde locale actuelle. Continuer ? Pensez à l’exporter d’abord.')) return
             setBusy(true)
-            // (durcissement multijoueur 2026-11-11) : en mode
-            //  supabase, la création de la ligne du salon est
-            //  ATTENDUE et son résultat AFFICHÉ — plus d'échec
-            //  silencieux qui laissait le créateur partager un
-            //  code de salon inexistant.
             if (mode === 'supabase') {
-              const ok = await creerPartie(setups.slice(0, nbJoueurs), seed, mode, salon.trim())
-              setSbStatus(ok
-                ? { ok: true, message: `Salon « ${salon.trim()} » créé et publié — partagez ce code aux autres joueurs, ils peuvent le rejoindre.` }
-                : { ok: false, message: `⚠ Impossible de créer le salon « ${salon.trim()} » (table Supabase injoignable ?). La partie est jouable en local — recréez-la au même code une fois la connexion rétablie.` })
+              setSbStatus(await creerPartie(setups.slice(0, nbJoueurs), seed, mode, salon.trim()))
             } else {
               newGame(setups.slice(0, nbJoueurs), seed, mode)
+              setSbStatus(null)
             }
             setBusy(false)
           }}

@@ -7,9 +7,9 @@
 //  (timeout du AbortSignal, réseau KO, réponse non-JSON), soit en
 //  RÉPONDANT un résultat que `estDefinitif` juge non définitif
 //  (échec fonctionnel, ex. ok:false sans dejaPublie). Au 2e échec,
-//  l'erreur remonte EXPLICITE — le store la journalise avant le
-//  repli local (le joueur n'est jamais bloqué, mais il SAIT ce qui
-//  s'est passé).
+//  l'erreur remonte EXPLICITE. L’appelant décide ensuite s’il bloque,
+//  relit ou autorise un repli : ce helper générique ne classe pas les
+//  refus HTTP et ne doit pas laisser croire qu'une action est confirmée.
 // ════════════════════════════════════════════════════════════════════
 
 export type ResultatReprise<T> = { ok: true; valeur: T } | { ok: false; erreur: string }
